@@ -1,8 +1,8 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
-const TOKEN_STORAGE_KEY = 'footnote_auth_token';
-const USER_STORAGE_KEY = 'footnote_auth_user';
+const ADMIN_TOKEN_KEY = 'footnote_admin_token';
+const ADMIN_USER_KEY = 'footnote_admin_user';
 
-/* Ultra-fast client-side Stale-While-Revalidate memory cache for instant 0ms tab/ticker switches */
+/* Client-side Stale-While-Revalidate cache for instant tab/ticker switches */
 const CLIENT_CACHE = new Map();
 const INFLIGHT_PROMISES = new Map();
 
@@ -18,16 +18,16 @@ function getCachedClient(key) {
 
 function setCachedClient(key, data, ttlMs) {
   CLIENT_CACHE.set(key, { data, expiresAt: Date.now() + ttlMs });
-  if (CLIENT_CACHE.size > 120) {
+  if (CLIENT_CACHE.size > 150) {
     const oldestKey = CLIENT_CACHE.keys().next().value;
     CLIENT_CACHE.delete(oldestKey);
   }
 }
 
-export function getStoredAuth() {
+export function getStoredAdmin() {
   try {
-    const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
-    const rawUser = sessionStorage.getItem(USER_STORAGE_KEY);
+    const token = sessionStorage.getItem(ADMIN_TOKEN_KEY);
+    const rawUser = sessionStorage.getItem(ADMIN_USER_KEY);
     return {
       token: token || null,
       user: rawUser ? JSON.parse(rawUser) : null,
@@ -37,14 +37,14 @@ export function getStoredAuth() {
   }
 }
 
-export function setStoredAuth(token, user) {
+export function setStoredAdmin(token, user) {
   try {
     if (token && user) {
-      sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
-      sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+      sessionStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
     } else {
-      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-      sessionStorage.removeItem(USER_STORAGE_KEY);
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      sessionStorage.removeItem(ADMIN_USER_KEY);
     }
   } catch {
     // ignore storage quota errors
@@ -52,10 +52,10 @@ export function setStoredAuth(token, user) {
 }
 
 async function requestJson(path, options = {}) {
-  const { token } = getStoredAuth();
+  const { token } = getStoredAdmin();
   const headers = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(token && path.startsWith('/api/admin') ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
@@ -64,8 +64,8 @@ async function requestJson(path, options = {}) {
     headers,
   });
 
-  if (res.status === 401 && token && !path.startsWith('/api/auth/login')) {
-    setStoredAuth(null, null);
+  if (res.status === 401 && token && path.startsWith('/api/admin') && !path.endsWith('/unlock')) {
+    setStoredAdmin(null, null);
   }
 
   if (!res.ok) {
@@ -76,7 +76,7 @@ async function requestJson(path, options = {}) {
         errMessage = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
       }
     } catch {
-      // fallback to status text
+      // fallback
     }
     throw new Error(errMessage);
   }
@@ -104,39 +104,12 @@ async function cachedGet(cacheKey, path, ttlMs = 60_000) {
   return p;
 }
 
-/* Auth & Telemetry API */
+/* Open Market Data & Research Endpoints */
 
-export async function registerAnalyst({ email, display_name, password }) {
-  const data = await requestJson('/api/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({ email, display_name, password }),
-  });
-  setStoredAuth(data.access_token, data.user);
-  return data;
+export function fetchBatchQuotes(tickers) {
+  const joined = (tickers || []).map((t) => t.trim().toUpperCase()).filter(Boolean).join(',');
+  return requestJson(`/api/market/quotes?tickers=${encodeURIComponent(joined)}`);
 }
-
-export async function loginAnalyst({ email, password }) {
-  const data = await requestJson('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password }),
-  });
-  setStoredAuth(data.access_token, data.user);
-  return data;
-}
-
-export function logoutAnalyst() {
-  setStoredAuth(null, null);
-}
-
-export function fetchCurrentSession() {
-  return requestJson('/api/auth/me');
-}
-
-export function fetchSystemMetrics() {
-  return requestJson('/api/system/metrics');
-}
-
-/* Core Research Endpoints (with SWR Caching & Hover Prefetching) */
 
 export function fetchCompanyOverview(ticker, bypassCache = false) {
   const sym = ticker.trim().toUpperCase();
@@ -161,6 +134,11 @@ export function prefetchTickerOverview(ticker) {
 export function fetchLiveQuote(ticker) {
   const sym = ticker.trim().toUpperCase();
   return requestJson(`/api/company/${encodeURIComponent(sym)}/quote`);
+}
+
+export function fetchCompanySignals(ticker) {
+  const sym = ticker.trim().toUpperCase();
+  return cachedGet(`signals:${sym}`, `/api/company/${encodeURIComponent(sym)}/signals`, 180_000);
 }
 
 export function ingestCompanyFiling(ticker, form = '10-K', force = false) {
@@ -197,15 +175,26 @@ export function fetchPeerComparison(tickerA, tickerB) {
   return cachedGet(`compare:${cleanA}:${cleanB}`, `/api/compare?${params.toString()}`, 180_000);
 }
 
-/* Admin Control Center Endpoints */
+export function calculateDcfValuation(payload) {
+  return requestJson('/api/dcf/calculate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+/* Operator Admin Console Endpoints */
 
 export async function unlockAdminSession(passcode) {
   const data = await requestJson('/api/admin/unlock', {
     method: 'POST',
     body: JSON.stringify({ passcode }),
   });
-  setStoredAuth(data.access_token, data.user);
+  setStoredAdmin(data.access_token, data.user);
   return data;
+}
+
+export function lockAdminSession() {
+  setStoredAdmin(null, null);
 }
 
 export function fetchAdminDashboard() {
@@ -245,21 +234,7 @@ export async function reindexAdminChromaTicker(ticker) {
   return res;
 }
 
-export function updateAdminUserRole(userId, role) {
-  return requestJson(`/api/admin/users/${userId}/role`, {
-    method: 'POST',
-    body: JSON.stringify({ role }),
-  });
-}
-
-export function calculateDcfValuation(payload) {
-  return requestJson('/api/dcf/calculate', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
-/* Institutional Formatting Utilities */
+/* Formatting Utilities */
 
 export function formatCompactCurrency(value, decimals = 2) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
@@ -313,14 +288,28 @@ export function getSmartDefaultPeer(ticker) {
   const map = {
     NVDA: 'AMD',
     AMD: 'NVDA',
+    AVGO: 'NVDA',
+    INTC: 'AMD',
     AAPL: 'MSFT',
     MSFT: 'AAPL',
-    TSLA: 'RIVN',
+    AMZN: 'MSFT',
     GOOGL: 'META',
     META: 'GOOGL',
-    AMZN: 'MSFT',
-    INTC: 'AMD',
-    JPM: 'GS',
+    ORCL: 'CRM',
+    CRM: 'ORCL',
+    PLTR: 'CRM',
+    NFLX: 'DIS',
+    DIS: 'NFLX',
+    TSLA: 'AMZN',
+    JPM: 'V',
+    V: 'JPM',
+    'BRK-B': 'JPM',
+    WMT: 'COST',
+    COST: 'WMT',
+    LLY: 'JNJ',
+    UNH: 'JNJ',
+    JNJ: 'LLY',
+    XOM: 'CVX',
   };
   const clean = (ticker || 'NVDA').toUpperCase();
   return map[clean] || (clean === 'NVDA' ? 'AMD' : 'NVDA');

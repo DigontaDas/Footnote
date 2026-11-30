@@ -19,7 +19,12 @@ from .auth import create_jwt_token, init_auth_tables
 from .cache_store import clear_cache_entries, get_cache_namespace_summary, get_cache_stats, get_db_path
 from .concurrency import SINGLEFLIGHT
 from .rag_engine import get_filing_collection, ingest_company_filing
-from .security_middleware import GLOBAL_RATE_LIMITER, SYSTEM_METRICS, validate_ticker_symbol
+from .security_middleware import (
+    ADMIN_BRUTEFORCE_GUARD,
+    GLOBAL_RATE_LIMITER,
+    SYSTEM_METRICS,
+    validate_ticker_symbol,
+)
 
 _CONFIG_LOCK = threading.Lock()
 _RUNTIME_OVERRIDES: Dict[str, Any] = {
@@ -62,14 +67,24 @@ class RoleUpdateRequest(BaseModel):
     role: str = Field(..., pattern="^(analyst|admin)$")
 
 
-def unlock_admin_session(passcode: str) -> Dict[str, Any]:
+def unlock_admin_session(passcode: str, client_ip: str = "unknown") -> Dict[str, Any]:
+    locked, retry_after = ADMIN_BRUTEFORCE_GUARD.is_locked(client_ip)
+    if locked:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed admin attempts. Locked for {retry_after}s.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     expected = os.getenv("ADMIN_PASSCODE", "footnote-admin-2026").strip()
     if not hmac.compare_digest(passcode.strip(), expected):
+        ADMIN_BRUTEFORCE_GUARD.record_failure(client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid Admin passcode.",
         )
 
+    ADMIN_BRUTEFORCE_GUARD.reset(client_ip)
     token = create_jwt_token(
         user_id=0,
         email="admin@footnote.terminal",

@@ -30,8 +30,8 @@ const FAQ_ITEMS = [
     a: 'The metrics table and the risk-factor analysis load in two stages. Metrics render first from cache; the Item 1A comparison runs in parallel across both filings and is cached for repeat visits.',
   },
   {
-    q: 'Do I need an account?',
-    a: 'No. Research, filings, comparisons, and valuation work without signing in. An account raises rate limits; the Admin console manages caches, indices, model settings, and quotas.',
+    q: 'Do I need an account or login?',
+    a: 'No. Footnote is a completely open public equity research platform—no sign-in, no paywall, and no personal data collection. Your watchlist bookmarks are stored locally in your own browser.',
   },
   {
     q: 'Does it work on phones and tablets?',
@@ -240,7 +240,8 @@ export default function Footer3D({
                     { id: 'copilot', name: 'Form 10-K Q&A', key: '02' },
                     { id: 'compare', name: 'Peer comparison', key: '03' },
                     { id: 'dcf', name: 'DCF valuation', key: '04' },
-                    { id: 'admin', name: 'Admin console', key: '05' },
+                    { id: 'signals', name: 'Signals & earnings', key: '05' },
+                    { id: 'admin', name: 'Admin console', key: '06' },
                   ].map((mod) => (
                     <li key={mod.id} className="flex items-center justify-between">
                       <button

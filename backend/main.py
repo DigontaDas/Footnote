@@ -1,12 +1,11 @@
 """
 Footnote — Hardened FastAPI Backend Entrypoint (`backend/main.py`).
 
-System Design & Security Highlights:
-- Optional JWT Bearer / API-Key Authentication + RBAC (`guest`, `analyst`, `admin`)
-  preserving zero-login friction for standard public equity research.
-- OWASP Security Headers, explicit CORS origin allowlist, 64 KB body cap, and tiered
-  sliding-window rate limiting (`SecurityAndRateLimitMiddleware`).
-- SingleFlight stampede coalescing, L1/L2 caching, and sanitized error handling.
+Fully open public equity research API (zero user login/registration friction):
+- Application-layer WAF (XSS, SQLi, path traversal, null-byte & prompt-injection defense)
+- Brute-force lockout on operator Admin Console (`/api/admin/unlock`)
+- OWASP security headers (HSTS, CSP, COOP, CORP, XFO, nosniff), 64 KB body cap & sliding-window rate limiter
+- SingleFlight stampede coalescing, L1/L2 SQLite WAL caching, and concurrent batch live quotes
 """
 
 from __future__ import annotations
@@ -21,38 +20,31 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
-from services.auth import (
-    AuthTokenResponse,
-    LoginRequest,
-    Principal,
-    RegisterRequest,
-    authenticate_user,
-    get_current_principal,
-    init_auth_tables,
-    register_user,
-    require_role,
-)
+from services.auth import Principal, require_role
 from services.admin_control import (
     AdminUnlockRequest,
     CachePurgeRequest,
-    RoleUpdateRequest,
     RuntimeConfigUpdate,
     delete_chroma_ticker,
     force_reindex_chroma_ticker,
     get_admin_dashboard_snapshot,
     unlock_admin_session,
     update_runtime_config,
-    update_user_role,
 )
-from services.cache_store import clear_cache_entries, get_cache_stats, init_cache_db
+from services.cache_store import clear_cache_entries, init_cache_db
 from services.comparison import compare_peers, compare_peers_metrics_fast
 from services.concurrency import SINGLEFLIGHT
 from services.dcf_engine import DCFInput, DCFOutput, calculate_dcf
 from services.llm_client import get_llm_config
-from services.market_data import TickerNotFoundError, get_company_overview, get_live_quote
+from services.market_data import (
+    TickerNotFoundError,
+    get_batch_live_quotes,
+    get_company_overview,
+    get_company_signals,
+    get_live_quote,
+)
 from services.rag_engine import get_ingestion_status, ingest_company_filing, query_filing
 from services.security_middleware import (
-    SYSTEM_METRICS,
     SecurityAndRateLimitMiddleware,
     validate_ticker_symbol,
 )
@@ -64,18 +56,17 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_cache_db()
-    init_auth_tables()
     yield
 
 
 app = FastAPI(
     title="Footnote API",
     description=(
-        "Footnote — Institutional AI Equity Research & Earnings Intelligence Copilot. "
-        "Interrogate real SEC 10-K filings with verbatim citations, compare peers side-by-side, "
-        "and run deterministic DCF valuations."
+        "Footnote — Open Public Equity Research Platform. "
+        "Query SEC Form 10-K filings with verbatim citations, compare peers, "
+        "track analyst signals & earnings surprises, and run deterministic DCF valuations."
     ),
-    version="1.1.0",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
@@ -102,7 +93,7 @@ class AskFilingRequest(BaseModel):
         ...,
         min_length=3,
         max_length=1000,
-        description="Natural-language research question to run against the company's indexed 10-K filing.",
+        description="Natural-language research question against the company's Form 10-K.",
         examples=["What are the top 3 supply chain risks?"],
     )
 
@@ -127,7 +118,7 @@ class IngestRequest(BaseModel):
     form: Literal["10-K", "10-Q"] = Field(default="10-K", description="Allowed SEC filing form type")
     force: bool = Field(
         default=False,
-        description="Force re-chunking even if cached in ChromaDB (requires authenticated Analyst/Admin role)",
+        description="Force re-chunking even if cached (operator Admin session only)",
     )
 
 
@@ -141,7 +132,7 @@ def _safe_500(request: Request, action_desc: str, exc: Exception) -> HTTPExcepti
 
 
 # ---------------------------------------------------------------------------
-# System & Observability Endpoints
+# System Health
 # ---------------------------------------------------------------------------
 
 
@@ -151,7 +142,8 @@ def health_check() -> Dict[str, Any]:
     return {
         "status": "ok",
         "service": "Footnote Equity Research Engine",
-        "version": "1.1.0",
+        "version": "2.0.0",
+        "open_access": True,
         "llm_provider": cfg["provider"],
         "llm_model": cfg["model"],
         "llm_key_configured": bool(cfg["api_key"]) or cfg["provider"] == "ollama",
@@ -159,51 +151,15 @@ def health_check() -> Dict[str, Any]:
     }
 
 
-@app.get("/api/system/metrics", tags=["System"])
-def system_metrics(principal: Principal = Depends(require_role("analyst"))) -> Dict[str, Any]:
-    """Protected operational telemetry (requires Analyst JWT or Admin X-API-Key)."""
-    return {
-        "requested_by": {"email": principal.email, "role": principal.role},
-        "http": SYSTEM_METRICS.snapshot(),
-        "cache": get_cache_stats(),
-        "singleflight": SINGLEFLIGHT.stats(),
-    }
-
-
 # ---------------------------------------------------------------------------
-# Authentication & Session Identity Endpoints
-# ---------------------------------------------------------------------------
-
-
-@app.post("/api/auth/register", response_model=AuthTokenResponse, status_code=201, tags=["Auth"])
-def api_auth_register(body: RegisterRequest) -> AuthTokenResponse:
-    return register_user(body)
-
-
-@app.post("/api/auth/login", response_model=AuthTokenResponse, tags=["Auth"])
-def api_auth_login(body: LoginRequest) -> AuthTokenResponse:
-    return authenticate_user(body)
-
-
-@app.get("/api/auth/me", tags=["Auth"])
-def api_auth_me(principal: Principal = Depends(get_current_principal)) -> Dict[str, Any]:
-    return {
-        "authenticated": principal.is_authenticated,
-        "role": principal.role,
-        "display_name": principal.display_name,
-        "email": principal.email,
-    }
-
-
-# ---------------------------------------------------------------------------
-# Admin Control Center Endpoints (RBAC: Admin Role)
+# Operator Admin Control Center (Passcode + Brute-Force Lockout)
 # ---------------------------------------------------------------------------
 
 
 @app.post("/api/admin/unlock", tags=["Admin"])
-def api_admin_unlock(body: AdminUnlockRequest) -> Dict[str, Any]:
-    """Authenticate with ADMIN_PASSCODE to unlock the Admin Control Center."""
-    return unlock_admin_session(body.passcode)
+def api_admin_unlock(body: AdminUnlockRequest, request: Request) -> Dict[str, Any]:
+    client_ip = request.client.host if request.client else "unknown"
+    return unlock_admin_session(body.passcode, client_ip=client_ip)
 
 
 @app.get("/api/admin/dashboard", tags=["Admin"])
@@ -255,26 +211,33 @@ def api_admin_reindex_chroma(
         raise _safe_500(request, f"Admin force re-index for '{ticker}'", exc) from exc
 
 
-@app.post("/api/admin/users/{user_id}/role", tags=["Admin"])
-def api_admin_set_user_role(
-    user_id: int,
-    body: RoleUpdateRequest,
-    _admin: Principal = Depends(require_role("admin")),
+# ---------------------------------------------------------------------------
+# Open Market Data, Signals, SEC Filings RAG, Peer Comparison & DCF Endpoints
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/market/quotes", tags=["Market Data"])
+def api_market_batch_quotes(
+    request: Request,
+    tickers: str = Query(
+        "NVDA,AAPL,MSFT,AMZN,GOOGL,META,TSLA,AMD",
+        max_length=260,
+        description="Comma-separated list of up to 30 US stock tickers.",
+    ),
 ) -> Dict[str, Any]:
-    return update_user_role(user_id=user_id, new_role=body.role)
-
-
-# ---------------------------------------------------------------------------
-# Core Equity Research, RAG, Peer Comparison & DCF Endpoints
-# ---------------------------------------------------------------------------
+    raw_list = [t.strip() for t in tickers.split(",") if t.strip()]
+    if not raw_list:
+        raise HTTPException(status_code=400, detail="Provide at least one ticker symbol.")
+    if len(raw_list) > 30:
+        raise HTTPException(status_code=400, detail="Maximum 30 tickers per batch quote request.")
+    try:
+        return get_batch_live_quotes(raw_list)
+    except Exception as exc:
+        raise _safe_500(request, "Batch live quote lookup", exc) from exc
 
 
 @app.get("/api/company/{ticker}/overview", tags=["Company Research"])
-def api_company_overview(
-    ticker: str,
-    request: Request,
-    _principal: Principal = Depends(get_current_principal),
-) -> Dict[str, Any]:
+def api_company_overview(ticker: str, request: Request) -> Dict[str, Any]:
     try:
         clean_ticker = validate_ticker_symbol(ticker)
     except ValueError as exc:
@@ -291,12 +254,7 @@ def api_company_overview(
 
 
 @app.get("/api/company/{ticker}/quote", tags=["Company Research"])
-def api_company_live_quote(
-    ticker: str,
-    request: Request,
-    _principal: Principal = Depends(get_current_principal),
-) -> Dict[str, Any]:
-    """Ultra-fast live quote pulse endpoint for real-time frontend auto-updates."""
+def api_company_live_quote(ticker: str, request: Request) -> Dict[str, Any]:
     try:
         clean_ticker = validate_ticker_symbol(ticker)
     except ValueError as exc:
@@ -310,20 +268,33 @@ def api_company_live_quote(
         raise _safe_500(request, f"Live quote lookup for '{clean_ticker}'", exc) from exc
 
 
+@app.get("/api/company/{ticker}/signals", tags=["Company Research"])
+def api_company_signals(ticker: str, request: Request) -> Dict[str, Any]:
+    """Analyst targets, technicals, quality health ratios, EPS surprises & SEC filings feed."""
+    try:
+        clean_ticker = validate_ticker_symbol(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        return get_company_signals(clean_ticker)
+    except TickerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, f"Signals lookup for '{clean_ticker}'", exc) from exc
+
+
 @app.post("/api/company/{ticker}/ingest", tags=["Filing RAG"])
 def api_ingest_company(
     ticker: str,
     request: Request,
     body: Optional[IngestRequest] = None,
-    principal: Principal = Depends(get_current_principal),
 ) -> Dict[str, Any]:
     req = body or IngestRequest()
-
-    # Authorization gate: anonymous guests cannot force-wipe & re-embed cached 10-K indices
-    if req.force and not principal.is_authenticated:
+    if req.force:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Force re-indexing (`force=true`) requires an authenticated Footnote Analyst session.",
+            detail="Force re-indexing is restricted to the Admin Console.",
         )
 
     try:
@@ -332,7 +303,7 @@ def api_ingest_company(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     try:
-        return ingest_company_filing(ticker=clean_ticker, form=req.form, force=req.force)
+        return ingest_company_filing(ticker=clean_ticker, form=req.form, force=False)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except TickerNotFoundError as exc:
@@ -350,7 +321,6 @@ def api_ask_company(
     ticker: str,
     body: AskFilingRequest,
     request: Request,
-    _principal: Principal = Depends(get_current_principal),
 ) -> Dict[str, Any]:
     try:
         clean_ticker = validate_ticker_symbol(ticker)
@@ -364,7 +334,7 @@ def api_ask_company(
     except TickerNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
-        raise _safe_500(request, f"10-K RAG interrogation for '{clean_ticker}'", exc) from exc
+        raise _safe_500(request, f"10-K RAG query for '{clean_ticker}'", exc) from exc
 
 
 @app.get("/api/compare/fast", tags=["Peer Comparison"])
@@ -372,9 +342,7 @@ def api_compare_peers_fast(
     request: Request,
     ticker_a: str = Query("NVDA", min_length=1, max_length=10),
     ticker_b: str = Query("AMD", min_length=1, max_length=10),
-    _principal: Principal = Depends(get_current_principal),
 ) -> Dict[str, Any]:
-    """Stage-1 instant normalized metrics table (<150ms) before 10-K risk cards complete."""
     try:
         clean_a = validate_ticker_symbol(ticker_a)
         clean_b = validate_ticker_symbol(ticker_b)
@@ -398,7 +366,6 @@ def api_compare_peers(
     request: Request,
     ticker_a: str = Query("NVDA", min_length=1, max_length=10, description="Primary ticker symbol"),
     ticker_b: str = Query("AMD", min_length=1, max_length=10, description="Peer ticker symbol"),
-    _principal: Principal = Depends(get_current_principal),
 ) -> Dict[str, Any]:
     try:
         clean_a = validate_ticker_symbol(ticker_a)
@@ -425,11 +392,7 @@ def api_compare_peers(
     response_model=DCFOutput,
     tags=["DCF Valuation"],
 )
-def api_calculate_dcf(
-    body: DCFInput,
-    request: Request,
-    _principal: Principal = Depends(get_current_principal),
-) -> DCFOutput:
+def api_calculate_dcf(body: DCFInput, request: Request) -> DCFOutput:
     try:
         return calculate_dcf(body)
     except ValueError as exc:

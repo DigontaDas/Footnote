@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Lock, RefreshCw } from 'lucide-react';
+import { Lock, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   deleteAdminChromaTicker,
   fetchAdminDashboard,
+  lockAdminSession,
   purgeAdminCache,
   reindexAdminChromaTicker,
   unlockAdminSession,
   updateAdminRuntimeConfig,
-  updateAdminUserRole,
 } from '../lib/api';
 import ScrollReveal from './ScrollReveal';
 
@@ -152,19 +152,10 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
     }
   };
 
-  const handleRoleToggle = async (userObj) => {
-    const nextRole = userObj.role === 'admin' ? 'analyst' : 'admin';
-    setBusyAction(true);
-    setActionError('');
-    try {
-      await updateAdminUserRole(userObj.id, nextRole);
-      notify(`Updated ${userObj.email} role to ${nextRole}.`);
-      await loadDashboard();
-    } catch (err) {
-      setActionError(err.message || 'Failed to update user role.');
-    } finally {
-      setBusyAction(false);
-    }
+  const handleLock = () => {
+    lockAdminSession();
+    setDashboard(null);
+    onAuthChange(null);
   };
 
   if (!isAdmin) {
@@ -262,18 +253,28 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={loadDashboard}
-            disabled={loading || busyAction}
-            className="fn-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] cursor-pointer self-start sm:self-auto"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-              strokeWidth={1.6}
-            />
-            <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={loadDashboard}
+              disabled={loading || busyAction}
+              className="fn-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                strokeWidth={1.6}
+              />
+              <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLock}
+              className="fn-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>Lock</span>
+            </button>
+          </div>
         </header>
       </ScrollReveal>
 
@@ -653,62 +654,51 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
           </form>
         </section>
 
-        {/* Panel 4: User Accounts */}
-        <section className="fn-surface p-5 flex flex-col gap-4">
-          <header className="border-b border-[var(--border-subtle)] pb-3">
-            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
-              Registered Accounts
-            </h2>
-            <p className="text-[12.5px] text-[var(--text-secondary)]">
-              Manage Analyst and Admin role assignments.
-            </p>
-          </header>
+        {/* Panel 4: Live Security & Attack Shield */}
+        <section className="fn-surface p-5 flex flex-col justify-between gap-4">
+          <div>
+            <header className="border-b border-[var(--border-subtle)] pb-3 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  Security &amp; Attack Shield
+                </h2>
+                <p className="text-[12.5px] text-[var(--text-secondary)]">
+                  Active WAF, brute-force lockout, payload cap &amp; OWASP header telemetry.
+                </p>
+              </div>
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.6} style={{ color: 'var(--pos)' }} />
+            </header>
 
-          <div className="overflow-x-auto">
-            {(dashboard?.users || []).length === 0 ? (
-              <p className="py-6 text-center text-[13px] text-[var(--text-muted)]">
-                No accounts registered yet. Use &ldquo;Sign in&rdquo; in the top bar to create one.
-              </p>
-            ) : (
-              <table className="w-full text-left text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-[var(--border-subtle)] font-mono-num text-[11.5px] text-[var(--text-muted)]">
-                    <th className="py-2 pr-3 font-medium">User</th>
-                    <th className="py-2 px-3 font-medium">Role</th>
-                    <th className="py-2 pl-3 text-right font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {dashboard.users.map((u) => (
-                    <tr key={u.id}>
-                      <td className="py-2.5 pr-3">
-                        <div className="font-medium text-[var(--text-primary)]">
-                          {u.display_name}
-                        </div>
-                        <div className="font-mono-num text-[11.5px] text-[var(--text-muted)]">
-                          {u.email}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span className="px-2 py-0.5 rounded fn-inset font-mono-num text-[11px] uppercase text-[var(--text-primary)]">
-                          {u.role}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pl-3 text-right">
-                        <button
-                          type="button"
-                          disabled={busyAction}
-                          onClick={() => handleRoleToggle(u)}
-                          className="fn-btn-secondary px-2.5 py-1 font-mono-num text-[11.5px] cursor-pointer"
-                        >
-                          Set {u.role === 'admin' ? 'Analyst' : 'Admin'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+            <div className="mt-4 grid grid-cols-2 gap-3 font-mono-num">
+              <div className="fn-inset p-3.5">
+                <div className="text-[11px] text-[var(--text-muted)]">WAF Blocked (XSS/SQLi/Path)</div>
+                <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)]">
+                  {tel.http?.security_shield?.waf_blocked ?? 0}
+                </div>
+              </div>
+              <div className="fn-inset p-3.5">
+                <div className="text-[11px] text-[var(--text-muted)]">Brute-Force Lockouts</div>
+                <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)]">
+                  {tel.http?.security_shield?.bruteforce_blocked ?? 0}
+                </div>
+              </div>
+              <div className="fn-inset p-3.5">
+                <div className="text-[11px] text-[var(--text-muted)]">Oversized DoS (413)</div>
+                <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)]">
+                  {tel.http?.security_shield?.oversized_413 ?? 0}
+                </div>
+              </div>
+              <div className="fn-inset p-3.5">
+                <div className="text-[11px] text-[var(--text-muted)]">Rate-Limited (429)</div>
+                <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)]">
+                  {tel.http?.rate_limiter?.throttled_429 ?? 0}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[var(--border-subtle)] text-[12px] text-[var(--text-secondary)] space-y-1">
+            <div>Active Protections: HSTS · Strict CSP · COOP/CORP · Prompt-Injection Filter · 64 KB Cap · 5-Fail Admin Lockout</div>
           </div>
         </section>
       </div>

@@ -1,19 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Moon,
   Search,
   SlidersHorizontal,
   Sun,
-  User,
-  UserCheck,
 } from 'lucide-react';
-import { formatPercent, formatPrice } from '../lib/api';
+import { formatPercent, formatPrice, prefetchTickerOverview } from '../lib/api';
+import { searchStockDirectory } from '../lib/stocks';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'copilot', label: 'Filings' },
   { id: 'compare', label: 'Compare' },
   { id: 'dcf', label: 'Valuation' },
+  { id: 'signals', label: 'Signals' },
 ];
 
 /** Static bracket mark (used in favicon). */
@@ -70,8 +70,6 @@ export default function TopCommandBar({
   onSelectTicker,
   onGoHome,
   loadingOverview,
-  authUser,
-  onOpenAuth,
   theme,
   onToggleTheme,
   autoSyncEnabled = true,
@@ -79,15 +77,22 @@ export default function TopCommandBar({
   priceFlashDirection = null,
 }) {
   const [searchInput, setSearchInput] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [spotlight, setSpotlight] = useState({ x: 50, y: 50, tiltX: 0, tiltY: 0, active: false });
   const inputRef = useRef(null);
   const navRef = useRef(null);
+
+  const suggestions = useMemo(() => searchStockDirectory(searchInput, 6), [searchInput]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         inputRef.current?.focus();
+      }
+      if (e.key === 'Escape') {
+        setSearchFocused(false);
+        inputRef.current?.blur();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -113,13 +118,21 @@ export default function TopCommandBar({
     setSpotlight((prev) => ({ ...prev, tiltX: 0, tiltY: 0, active: false }));
   };
 
+  const pickTicker = (sym) => {
+    const clean = (sym || '').trim().toUpperCase();
+    if (!clean) return;
+    onSelectTicker(clean);
+    setSearchInput('');
+    setSearchFocused(false);
+    inputRef.current?.blur();
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    const sym = searchInput.trim().toUpperCase();
-    if (sym) {
-      onSelectTicker(sym);
-      setSearchInput('');
-      inputRef.current?.blur();
+    if (suggestions.length > 0 && !/^[A-Z0-9.\-]{1,6}$/.test(searchInput.trim().toUpperCase())) {
+      pickTicker(suggestions[0].ticker);
+    } else {
+      pickTicker(searchInput);
     }
   };
 
@@ -212,29 +225,66 @@ export default function TopCommandBar({
             )}
           </div>
 
-          {/* Center: Clean Search Bar (md+) */}
-          <form onSubmit={handleSubmit} className="hidden md:block flex-1 max-w-sm">
-            <label htmlFor="ticker-search" className="sr-only">
-              Search ticker
-            </label>
-            <div className="flex items-center fn-inset px-3 py-1.5 focus-within:border-[var(--accent-border)] transition-colors">
-              <Search className="h-3.5 w-3.5 text-[var(--text-muted)] mr-2 shrink-0" strokeWidth={1.6} />
-              <input
-                ref={inputRef}
-                id="ticker-search"
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value.toUpperCase())}
-                placeholder="Search ticker (NVDA, AAPL, MSFT)..."
-                className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-              />
-              <kbd className="hidden lg:inline ml-2 px-1.5 py-0.5 rounded text-[10.5px] font-mono-num text-[var(--text-muted)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shrink-0">
-                ⌘K
-              </kbd>
-            </div>
-          </form>
+          {/* Center: Clean Search Bar with Autocomplete (md+) */}
+          <div className="hidden md:block relative flex-1 max-w-sm">
+            <form onSubmit={handleSubmit}>
+              <label htmlFor="ticker-search" className="sr-only">
+                Search ticker or company
+              </label>
+              <div className="flex items-center fn-inset px-3 py-1.5 focus-within:border-[var(--accent-border)] transition-colors">
+                <Search className="h-3.5 w-3.5 text-[var(--text-muted)] mr-2 shrink-0" strokeWidth={1.6} />
+                <input
+                  ref={inputRef}
+                  id="ticker-search"
+                  type="text"
+                  autoComplete="off"
+                  value={searchInput}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search ticker or company (NVDA, Costco, JPM)..."
+                  className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                />
+                <kbd className="hidden lg:inline ml-2 px-1.5 py-0.5 rounded text-[10.5px] font-mono-num text-[var(--text-muted)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shrink-0">
+                  ⌘K
+                </kbd>
+              </div>
+            </form>
 
-          {/* Right: Clean Tabs + Compact Utilities */}
+            {searchFocused && suggestions.length > 0 && (
+              <div
+                className="absolute left-0 right-0 top-full mt-1.5 z-50 fn-surface py-1 overflow-hidden"
+                style={{ boxShadow: 'var(--shadow-pop)' }}
+              >
+                {suggestions.map((item) => (
+                  <button
+                    key={item.ticker}
+                    type="button"
+                    onMouseEnter={() => prefetchTickerOverview(item.ticker)}
+                    onMouseDown={() => pickTicker(item.ticker)}
+                    className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="font-mono-num text-[12px] font-semibold w-12 shrink-0"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        {item.ticker}
+                      </span>
+                      <span className="text-[13px] text-[var(--text-primary)] truncate">
+                        {item.name}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-[var(--text-muted)] ml-2 shrink-0">
+                      {item.sector}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Clean Tabs + Admin & Theme Controls (Zero Login / Sign-In) */}
           <div className="flex items-center gap-2 shrink-0">
             {showWorkspaceTabs && (
               <nav aria-label="Workspace navigation" className="hidden lg:flex items-stretch h-14 mr-3">
@@ -290,24 +340,6 @@ export default function TopCommandBar({
                 <Moon className="h-3.5 w-3.5" strokeWidth={1.6} style={{ color: 'var(--accent)' }} />
               )}
             </button>
-
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              title={authUser ? `Signed in as ${authUser.email}` : 'Sign in (optional)'}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] cursor-pointer ${
-                authUser ? 'fn-btn-secondary' : 'fn-btn-primary'
-              }`}
-            >
-              {authUser ? (
-                <UserCheck className="h-3.5 w-3.5" strokeWidth={1.6} style={{ color: 'var(--accent)' }} />
-              ) : (
-                <User className="h-3.5 w-3.5" strokeWidth={1.6} />
-              )}
-              <span className="truncate max-w-[84px]">
-                {authUser ? authUser.display_name.split(' ')[0] : 'Sign in'}
-              </span>
-            </button>
           </div>
         </div>
 
@@ -336,8 +368,8 @@ export default function TopCommandBar({
               <input
                 type="text"
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value.toUpperCase())}
-                placeholder="Search ticker (NVDA, AAPL, AMD)..."
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search ticker or company (NVDA, Costco)..."
                 className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
               <button

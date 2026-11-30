@@ -4,21 +4,22 @@ import {
   fetchLiveQuote,
   fetchPeerComparison,
   getSmartDefaultPeer,
-  getStoredAuth,
+  getStoredAdmin,
   ingestCompanyFiling,
 } from './lib/api';
 import { readInitialUrlState, syncSeoAndUrl } from './lib/seo';
 import { useTheme } from './lib/theme';
+import { useWatchlist } from './lib/stocks';
 import TopCommandBar from './components/TopCommandBar';
 import LandingHero from './components/LandingHero';
 import Footer3D from './components/Footer3D';
-import AuthModal from './components/AuthModal';
 import UserGuideModal from './components/UserGuideModal';
 
 const OverviewTab = lazy(() => import('./components/OverviewTab'));
 const FilingCopilotTab = lazy(() => import('./components/FilingCopilotTab'));
 const PeerCompareTab = lazy(() => import('./components/PeerCompareTab'));
 const DcfLabTab = lazy(() => import('./components/DcfLabTab'));
+const SignalsTab = lazy(() => import('./components/SignalsTab'));
 const AdminTab = lazy(() => import('./components/AdminTab'));
 
 function TabLoadingFallback() {
@@ -33,6 +34,7 @@ function TabLoadingFallback() {
 export default function App() {
   const initialUrl = useRef(readInitialUrlState());
   const { theme, toggleTheme } = useTheme();
+  const { watchlist, toggleWatchlist, isWatched } = useWatchlist();
 
   const [activeTicker, setActiveTicker] = useState(null);
   const [activeTab, setActiveTab] = useState(initialUrl.current.tab || 'overview');
@@ -41,8 +43,7 @@ export default function App() {
   const [landingError, setLandingError] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
 
-  const [authUser, setAuthUser] = useState(() => getStoredAuth().user);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [adminUser, setAdminUser] = useState(() => getStoredAdmin().user);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
 
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
@@ -203,9 +204,6 @@ export default function App() {
         onSelectTicker={handleSelectTicker}
         onGoHome={handleGoHome}
         loadingOverview={loadingOverview}
-        authUser={authUser}
-        onOpenAuth={() => setAuthModalOpen(true)}
-        onOpenGuide={() => setGuideModalOpen(true)}
         theme={theme}
         onToggleTheme={toggleTheme}
         autoSyncEnabled={autoSyncEnabled}
@@ -241,13 +239,15 @@ export default function App() {
           loadingTicker={loadingOverview ? '...' : null}
           errorMsg={landingError}
           onOpenGuide={() => setGuideModalOpen(true)}
+          watchlist={watchlist}
+          onToggleWatchlist={toggleWatchlist}
         />
       ) : (
         <Suspense fallback={<TabLoadingFallback />}>
           {activeTab === 'admin' && (
             <AdminTab
-              authUser={authUser}
-              onAuthChange={setAuthUser}
+              authUser={adminUser}
+              onAuthChange={setAdminUser}
               onSelectTicker={(sym) => {
                 setActiveTab('overview');
                 handleSelectTicker(sym);
@@ -262,6 +262,8 @@ export default function App() {
               ingestState={ingestState}
               onNavigateTab={setActiveTab}
               theme={theme}
+              isWatched={isWatched(activeTicker)}
+              onToggleWatchlist={() => toggleWatchlist(activeTicker)}
             />
           )}
 
@@ -279,6 +281,10 @@ export default function App() {
           )}
 
           {activeTicker && activeTab === 'dcf' && <DcfLabTab overview={overview} />}
+
+          {activeTicker && activeTab === 'signals' && (
+            <SignalsTab ticker={activeTicker} theme={theme} />
+          )}
         </Suspense>
       )}
 
@@ -289,13 +295,6 @@ export default function App() {
         onOpenGuide={() => setGuideModalOpen(true)}
         theme={theme}
         onToggleTheme={toggleTheme}
-      />
-
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        authUser={authUser}
-        onAuthChange={setAuthUser}
       />
 
       <UserGuideModal

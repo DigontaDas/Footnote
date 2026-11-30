@@ -985,3 +985,255 @@ def _fetch_filing_sections_uncached(clean_ticker: str, clean_form: str, cache_ns
         set_cached(cache_ns, clean_ticker, payload, ttl_seconds=7 * 86400)
 
     return payload
+
+
+def get_batch_live_quotes(tickers: List[str]) -> Dict[str, Any]:
+    """
+    Fetch live prices, daily % changes, and market caps for up to 30 tickers in parallel.
+    Uses each ticker's 15-second L1 cache + a bounded thread pool for sub-second updates.
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    import datetime
+
+    clean_list: List[str] = []
+    seen = set()
+    for raw in tickers[:30]:
+        try:
+            sym = validate_ticker_symbol(raw)
+        except ValueError:
+            continue
+        if sym not in seen:
+            seen.add(sym)
+            clean_list.append(sym)
+
+    quotes: Dict[str, Any] = {}
+
+    def _fetch_one(sym: str) -> Optional[Dict[str, Any]]:
+        try:
+            return get_live_quote(sym)
+        except Exception:
+            return None
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futs = {pool.submit(_fetch_one, sym): sym for sym in clean_list}
+        for fut in as_completed(futs):
+            sym = futs[fut]
+            res = fut.result()
+            if res:
+                quotes[sym] = res
+
+    return {
+        "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "count": len(quotes),
+        "quotes": quotes,
+    }
+
+
+def _compute_rsi_14(closes: List[float]) -> Optional[float]:
+    if len(closes) < 16:
+        return None
+    deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
+    recent = deltas[-14:]
+    gains = [d for d in recent if d > 0]
+    losses = [-d for d in recent if d < 0]
+    avg_gain = sum(gains) / 14.0
+    avg_loss = sum(losses) / 14.0
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return round(100.0 - (100.0 / (1.0 + rs)), 1)
+
+
+def _compute_annualized_vol(closes: List[float]) -> Optional[float]:
+    if len(closes) < 22:
+        return None
+    rets = [
+        (closes[i] - closes[i - 1]) / closes[i - 1]
+        for i in range(1, len(closes))
+        if closes[i - 1] > 0
+    ]
+    if len(rets) < 20:
+        return None
+    mean_r = sum(rets) / len(rets)
+    var = sum((r - mean_r) ** 2 for r in rets) / max(1, len(rets) - 1)
+    return round(math.sqrt(var) * math.sqrt(252.0) * 100.0, 1)
+
+
+def get_company_signals(ticker: str) -> Dict[str, Any]:
+    """
+    Institutional Signals & Intelligence payload:
+    - Wall Street analyst price targets & consensus recommendation
+    - 52-week range position, 50D/200D SMA, RSI-14, annualized volatility & Beta
+    - Quality & balance-sheet health ratios (ROE, ROA, Current Ratio, D/E, Forward P/E)
+    - Last 4 quarters EPS Actual vs. Estimate surprise history
+    - Recent official SEC EDGAR filings feed (10-K, 10-Q, 8-K) with sec.gov links
+    """
+    clean_ticker = validate_ticker_symbol(ticker)
+    cached = get_cached("company_signals", clean_ticker)
+    if cached is not None:
+        return cached
+
+    def _compute() -> Dict[str, Any]:
+        yf_t = yf.Ticker(clean_ticker)
+        try:
+            info = yf_t.info or {}
+        except Exception:
+            info = {}
+
+        if not info or (not info.get("regularMarketPrice") and not info.get("currentPrice") and not info.get("shortName")):
+            raise TickerNotFoundError(f"Ticker '{clean_ticker}' not found.")
+
+        price = _clean_num(info.get("currentPrice") or info.get("regularMarketPrice") or info.get("previousClose")) or 0.0
+
+        # 1. Analyst Price Targets & Consensus
+        target_low = _clean_num(info.get("targetLowPrice"))
+        target_mean = _clean_num(info.get("targetMeanPrice"))
+        target_median = _clean_num(info.get("targetMedianPrice"))
+        target_high = _clean_num(info.get("targetHighPrice"))
+        upside_mean = (
+            round(((target_mean - price) / price) * 100.0, 1)
+            if (target_mean and price > 0)
+            else None
+        )
+
+        analyst_consensus = {
+            "current_price": round(price, 2),
+            "target_low": round(target_low, 2) if target_low else None,
+            "target_mean": round(target_mean, 2) if target_mean else None,
+            "target_median": round(target_median, 2) if target_median else None,
+            "target_high": round(target_high, 2) if target_high else None,
+            "upside_to_mean_pct": upside_mean,
+            "analyst_count": int(info.get("numberOfAnalystOpinions") or 0),
+            "recommendation": str(info.get("recommendationKey") or "none").replace("_", " ").title(),
+            "recommendation_mean": _clean_num(info.get("recommendationMean")),
+        }
+
+        # 2. Technicals & 52-Week Range
+        low_52 = _clean_num(info.get("fiftyTwoWeekLow"))
+        high_52 = _clean_num(info.get("fiftyTwoWeekHigh"))
+        range_pos = (
+            round(max(0.0, min(100.0, ((price - low_52) / (high_52 - low_52)) * 100.0)), 1)
+            if (low_52 is not None and high_52 is not None and high_52 > low_52 and price > 0)
+            else None
+        )
+
+        closes: List[float] = []
+        try:
+            hist = yf_t.history(period="1y", interval="1d", auto_adjust=True)
+            if hist is not None and not hist.empty and "Close" in hist.columns:
+                closes = [float(v) for v in hist["Close"].dropna().tolist()]
+        except Exception:
+            closes = []
+
+        sma_50 = round(sum(closes[-50:]) / 50.0, 2) if len(closes) >= 50 else _clean_num(info.get("fiftyDayAverage"))
+        sma_200 = round(sum(closes[-200:]) / 200.0, 2) if len(closes) >= 200 else _clean_num(info.get("twoHundredDayAverage"))
+        rsi_14 = _compute_rsi_14(closes)
+        vol_ann = _compute_annualized_vol(closes)
+
+        technicals = {
+            "fifty_two_week_low": round(low_52, 2) if low_52 else None,
+            "fifty_two_week_high": round(high_52, 2) if high_52 else None,
+            "range_position_pct": range_pos,
+            "sma_50": round(sma_50, 2) if sma_50 else None,
+            "sma_200": round(sma_200, 2) if sma_200 else None,
+            "above_sma_50": bool(price > sma_50) if (price and sma_50) else None,
+            "above_sma_200": bool(price > sma_200) if (price and sma_200) else None,
+            "rsi_14": rsi_14,
+            "annualized_volatility_pct": vol_ann,
+            "beta": round(float(info["beta"]), 2) if _clean_num(info.get("beta")) is not None else None,
+            "short_ratio": round(float(info["shortRatio"]), 2) if _clean_num(info.get("shortRatio")) is not None else None,
+            "dividend_yield_pct": (
+                round(float(info["dividendYield"]) * 100.0, 2)
+                if (_clean_num(info.get("dividendYield")) is not None and float(info["dividendYield"]) < 0.25)
+                else (round(float(info["dividendYield"]), 2) if _clean_num(info.get("dividendYield")) is not None else None)
+            ),
+        }
+
+        # 3. Quality & Balance Sheet Health Ratios
+        roe = _clean_num(info.get("returnOnEquity"))
+        roa = _clean_num(info.get("returnOnAssets"))
+        pm = _clean_num(info.get("profitMargins"))
+        om = _clean_num(info.get("operatingMargins"))
+        cr = _clean_num(info.get("currentRatio"))
+        dte = _clean_num(info.get("debtToEquity"))
+        fwd_pe = _clean_num(info.get("forwardPE"))
+        ps = _clean_num(info.get("priceToSalesTrailing12Months"))
+
+        quality = {
+            "roe_pct": round(roe * 100.0, 1) if roe is not None else None,
+            "roa_pct": round(roa * 100.0, 1) if roa is not None else None,
+            "net_margin_pct": round(pm * 100.0, 1) if pm is not None else None,
+            "operating_margin_pct": round(om * 100.0, 1) if om is not None else None,
+            "current_ratio": round(cr, 2) if cr is not None else None,
+            "debt_to_equity": round(dte / 100.0, 2) if (dte is not None and dte > 10) else (round(dte, 2) if dte is not None else None),
+            "forward_pe": round(fwd_pe, 2) if fwd_pe is not None else None,
+            "price_to_sales": round(ps, 2) if ps is not None else None,
+        }
+
+        # 4. Quarterly EPS History (Actual vs Estimate)
+        eps_history: List[Dict[str, Any]] = []
+        try:
+            eh = yf_t.earnings_history
+            if eh is not None and isinstance(eh, pd.DataFrame) and not eh.empty:
+                for idx_val, row in eh.tail(4).iterrows():
+                    q_label = str(idx_val)[:10]
+                    act = _clean_num(row.get("epsActual"))
+                    est = _clean_num(row.get("epsEstimate"))
+                    surp = _clean_num(row.get("surprisePercent"))
+                    if act is not None or est is not None:
+                        eps_history.append(
+                            {
+                                "quarter": q_label,
+                                "eps_actual": round(act, 2) if act is not None else None,
+                                "eps_estimate": round(est, 2) if est is not None else None,
+                                "surprise_pct": round(surp * 100.0, 1) if (surp is not None and abs(surp) <= 2.0) else (round(surp, 1) if surp is not None else None),
+                            }
+                        )
+        except Exception:
+            eps_history = []
+
+        # 5. Recent Official SEC EDGAR Filings Feed (10-K, 10-Q, 8-K)
+        sec_filings: List[Dict[str, Any]] = []
+        try:
+            with UPSTREAM_GOVERNOR.sec_slot():
+                comp = Company(clean_ticker)
+                cik_str = str(getattr(comp, "cik", "")).lstrip("0")
+                for form_type, take_n in (("10-K", 2), ("10-Q", 3), ("8-K", 3)):
+                    try:
+                        subset = comp.get_filings(form=form_type)
+                        if subset is None:
+                            continue
+                        for i in range(min(take_n, len(subset))):
+                            f = subset[i]
+                            acc = str(getattr(f, "accession_no", None) or getattr(f, "accession_number", "") or "")
+                            acc_clean = acc.replace("-", "")
+                            f_url = getattr(f, "filing_url", None) or getattr(f, "homepage_url", None)
+                            if not f_url and cik_str and acc_clean:
+                                f_url = f"https://www.sec.gov/Archives/edgar/data/{cik_str}/{acc_clean}/{acc}-index.htm"
+                            sec_filings.append(
+                                {
+                                    "form": str(getattr(f, "form", form_type)),
+                                    "filing_date": str(getattr(f, "filing_date", "")),
+                                    "accession_number": acc,
+                                    "url": str(f_url or "https://www.sec.gov/edgar/searchedgar/companysearch"),
+                                }
+                            )
+                    except Exception:
+                        continue
+                sec_filings.sort(key=lambda x: x.get("filing_date", ""), reverse=True)
+        except Exception:
+            sec_filings = []
+
+        result = {
+            "ticker": clean_ticker,
+            "company_name": info.get("longName") or info.get("shortName") or clean_ticker,
+            "analyst_consensus": analyst_consensus,
+            "technicals": technicals,
+            "quality": quality,
+            "eps_history": eps_history,
+            "recent_sec_filings": sec_filings,
+        }
+        set_cached("company_signals", clean_ticker, result, ttl_seconds=600)
+        return result
+
+    return SINGLEFLIGHT.run(f"signals:{clean_ticker}", _compute)

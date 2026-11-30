@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, FileText } from 'lucide-react';
+import { ArrowUpRight, Download, FileText, Star } from 'lucide-react';
 import {
   Area,
   Bar,
@@ -128,6 +128,8 @@ export default function OverviewTab({
   ingestState,
   onNavigateTab,
   theme = 'dark',
+  isWatched = false,
+  onToggleWatchlist,
 }) {
   const [timeframe, setTimeframe] = useState('1Y');
   const [stmtTab, setStmtTab] = useState('income');
@@ -291,6 +293,23 @@ export default function OverviewTab({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {onToggleWatchlist && (
+              <button
+                type="button"
+                onClick={onToggleWatchlist}
+                aria-label={isWatched ? 'Remove from watchlist' : 'Add to watchlist'}
+                className="fn-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-[13px] cursor-pointer"
+                style={isWatched ? { borderColor: 'var(--accent-border)' } : undefined}
+              >
+                <Star
+                  className="h-3.5 w-3.5"
+                  strokeWidth={1.6}
+                  fill={isWatched ? 'var(--accent)' : 'none'}
+                  style={{ color: isWatched ? 'var(--accent)' : 'var(--text-secondary)' }}
+                />
+                <span>{isWatched ? 'Watching' : 'Watch'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigateTab('copilot')}
@@ -637,34 +656,61 @@ export default function OverviewTab({
               </span>
             </div>
 
-            <div
-              role="tablist"
-              aria-label="Financial statement type"
-              className="inline-flex items-center p-0.5 fn-inset"
-            >
-              {[
-                { id: 'income', label: 'Income Statement' },
-                { id: 'balance', label: 'Balance Sheet' },
-                { id: 'cashflow', label: 'Cash Flow' },
-              ].map((tab) => {
-                const active = stmtTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    role="tab"
-                    type="button"
-                    aria-selected={active}
-                    onClick={() => setStmtTab(tab.id)}
-                    className={`px-3 py-1 rounded-[4px] text-[12.5px] transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-2">
+              <div
+                role="tablist"
+                aria-label="Financial statement type"
+                className="inline-flex items-center p-0.5 fn-inset"
+              >
+                {[
+                  { id: 'income', label: 'Income Statement' },
+                  { id: 'balance', label: 'Balance Sheet' },
+                  { id: 'cashflow', label: 'Cash Flow' },
+                ].map((tab) => {
+                  const active = stmtTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => setStmtTab(tab.id)}
+                      className={`px-3 py-1 rounded-[4px] text-[12.5px] transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = [activeStmt.header, ...displayYears.map((y) => `FY${String(y.year).slice(-2)}`)];
+                  const csvRows = [
+                    headers.join(','),
+                    ...activeStmt.rows.map((r) => [
+                      `"${r.label}"`,
+                      ...displayYears.map((y) => (y[r.key] != null ? Math.round(Number(y[r.key]) / 1e6) : '')),
+                    ].join(',')),
+                  ];
+                  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${overview.ticker}_${stmtTab}_XBRL.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                title="Download statement as CSV"
+                className="fn-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span className="hidden sm:inline">CSV</span>
+              </button>
             </div>
           </div>
 
