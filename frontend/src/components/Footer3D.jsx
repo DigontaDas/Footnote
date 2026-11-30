@@ -241,7 +241,6 @@ export default function Footer3D({
                     { id: 'compare', name: 'Peer comparison', key: '03' },
                     { id: 'dcf', name: 'DCF valuation', key: '04' },
                     { id: 'signals', name: 'Signals & earnings', key: '05' },
-                    { id: 'admin', name: 'Admin console', key: '06' },
                   ].map((mod) => (
                     <li key={mod.id} className="flex items-center justify-between">
                       <button

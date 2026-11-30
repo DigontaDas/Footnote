@@ -58,12 +58,12 @@ const GUIDE_SECTIONS = [
   },
   {
     step: '06',
-    Icon: SlidersHorizontal,
-    title: 'System Administration',
-    shortcut: 'footnote-admin-2026',
-    body: 'Monitor cache hit ratios and request latency, switch model providers, adjust rate limits, clear SQLite cache namespaces, or re-index ChromaDB 10-K filings.',
-    actionTab: 'admin',
-    actionLabel: 'Open Admin',
+    Icon: BarChart3,
+    title: 'Analyst Signals, EPS & SEC Feed',
+    shortcut: 'Targets · RSI · 10-Q/8-K',
+    body: 'Track Wall Street 12-month price targets, 52-week range position, RSI-14, moving averages, financial health ratios, quarterly EPS beats/misses, and direct links to official SEC EDGAR filings.',
+    actionTab: 'signals',
+    actionLabel: 'Open Signals',
   },
 ];
 

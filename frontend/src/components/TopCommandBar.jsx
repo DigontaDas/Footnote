@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Moon,
   Search,
-  SlidersHorizontal,
   Sun,
 } from 'lucide-react';
 import { formatPercent, formatPrice, prefetchTickerOverview } from '../lib/api';
@@ -144,7 +143,7 @@ export default function TopCommandBar({
   const isPositive = (overview?.price_change_pct ?? 0) >= 0;
   const flashClass =
     priceFlashDirection === 'up' ? 'price-flash-up' : priceFlashDirection === 'down' ? 'price-flash-down' : '';
-  const showWorkspaceTabs = Boolean(activeTicker) || activeTab === 'admin';
+  const isWorkspaceActive = Boolean(activeTicker);
 
   return (
     <header
@@ -284,48 +283,31 @@ export default function TopCommandBar({
             )}
           </div>
 
-          {/* Right: Clean Tabs + Admin & Theme Controls (Zero Login / Sign-In) */}
+          {/* Right: Always-Visible Clean Nav Tabs + Theme Toggle */}
           <div className="flex items-center gap-2 shrink-0">
-            {showWorkspaceTabs && (
-              <nav aria-label="Workspace navigation" className="hidden lg:flex items-stretch h-14 mr-3">
-                <div role="tablist" className="flex items-stretch gap-5">
-                  {TABS.map(({ id, label }) => {
-                    const active = activeTab === id;
-                    return (
-                      <button
-                        key={id}
-                        role="tab"
-                        type="button"
-                        aria-selected={active}
-                        onClick={() => goToTab(id)}
-                        className={`inline-flex items-center border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[var(--accent)] text-[var(--text-primary)]'
-                            : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onTabChange('admin')}
-              aria-label="Admin console"
-              title="Admin console"
-              className="fn-btn-secondary inline-flex items-center justify-center h-8 w-8 cursor-pointer"
-              style={activeTab === 'admin' ? { borderColor: 'var(--accent)' } : undefined}
-            >
-              <SlidersHorizontal
-                className="h-3.5 w-3.5"
-                strokeWidth={1.6}
-                style={{ color: activeTab === 'admin' ? 'var(--accent)' : 'var(--text-secondary)' }}
-              />
-            </button>
+            <nav aria-label="Workspace navigation" className="hidden lg:flex items-stretch h-14 mr-3">
+              <div role="tablist" className="flex items-stretch gap-5">
+                {TABS.map(({ id, label }) => {
+                  const active = isWorkspaceActive && activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => goToTab(id)}
+                      className={`inline-flex items-center border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                          : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
 
             <button
               type="button"
@@ -383,33 +365,31 @@ export default function TopCommandBar({
           </form>
         </div>
 
-        {/* Mobile/Tablet Tab Strip (< lg) */}
-        {showWorkspaceTabs && (
-          <nav
-            aria-label="Mobile workspace navigation"
-            className="lg:hidden flex items-center gap-5 overflow-x-auto no-scrollbar border-t border-[var(--border-subtle)]"
-          >
-            {TABS.map(({ id, label }) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  onClick={() => goToTab(id)}
-                  className={`py-2.5 border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
-                    active
-                      ? 'border-[var(--accent)] text-[var(--text-primary)]'
-                      : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
-        )}
+        {/* Mobile/Tablet Tab Strip (< lg) — Always Visible */}
+        <nav
+          aria-label="Mobile workspace navigation"
+          className="lg:hidden flex items-center gap-5 overflow-x-auto no-scrollbar border-t border-[var(--border-subtle)]"
+        >
+          {TABS.map(({ id, label }) => {
+            const active = isWorkspaceActive && activeTab === id;
+            return (
+              <button
+                key={id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => goToTab(id)}
+                className={`py-2.5 border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
+                  active
+                    ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </header>
   );

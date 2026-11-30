@@ -171,10 +171,8 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
               Admin Console
             </h1>
             <p className="mt-2 text-[13px] text-[var(--text-secondary)] leading-relaxed">
-              Enter your operator passcode (<code className="font-mono-num">ADMIN_PASSCODE</code> in{' '}
-              <code className="font-mono-num">.env</code>; local default:{' '}
-              <code className="font-mono-num text-[var(--text-primary)]">footnote-admin-2026</code>)
-              to manage model routing, rate limits, caches, and ChromaDB indices.
+              Restricted operator console. Enter your configured operator passcode to manage model
+              routing, rate limits, caches, and ChromaDB indices.
             </p>
 
             <form onSubmit={handleUnlock} className="mt-5 flex flex-col gap-3.5">
@@ -191,7 +189,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
                   required
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter ADMIN_PASSCODE..."
+                  placeholder="Enter operator passcode..."
                   className="fn-inset px-3 py-2 font-mono-num text-[13px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
@@ -213,16 +211,9 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
                 <button
                   type="submit"
                   disabled={unlocking || !passcode.trim()}
-                  className="flex-1 fn-btn-primary py-2 px-4 text-[13px] disabled:opacity-50 cursor-pointer"
+                  className="w-full fn-btn-primary py-2 px-4 text-[13px] disabled:opacity-50 cursor-pointer"
                 >
                   {unlocking ? 'Signing in...' : 'Unlock Console'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPasscode('footnote-admin-2026')}
-                  className="fn-btn-secondary py-2 px-3 font-mono-num text-[12px] cursor-pointer"
-                >
-                  Use default
                 </button>
               </div>
             </form>

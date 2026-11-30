@@ -130,6 +130,18 @@ export default function App() {
     }
   }, [handleSelectTicker]);
 
+  // Private operator shortcut (Ctrl+Shift+A / Cmd+Shift+A) to open Admin Console without exposing UI links
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setActiveTab('admin');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   useEffect(() => {
     syncSeoAndUrl({ activeTicker, overview, activeTab });
   }, [activeTicker, overview, activeTab]);
