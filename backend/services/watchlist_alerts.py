@@ -108,6 +108,7 @@ def write_watcher_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def get_watchlist_with_quotes() -> Dict[str, Any]:
+    _refresh_env()
     cfg = read_watcher_config()
     tickers = [r["ticker"] for r in cfg.get("watchlist", []) if r.get("ticker")]
     quotes_map = {}
@@ -204,8 +205,37 @@ def delete_watchlist_ticker(ticker: str) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def send_desktop_toast(title: str, message: str) -> Tuple[bool, str]:
-    """Trigger native OS desktop notification via `plyer`."""
+def _refresh_env() -> None:
+    """Re-read root `.env` so API keys added while the app is running take effect immediately."""
+    root_env = Path(__file__).resolve().parent.parent.parent / ".env"
+    if root_env.exists():
+        load_dotenv(root_env, override=True)
+
+
+def send_desktop_toast(title: str, message: str, launch_url: Optional[str] = None) -> Tuple[bool, str]:
+    """
+    Trigger a native OS desktop toast notification.
+    Uses `winotify` (modern Windows 10/11 WinRT Toast with clickable action button) on Windows,
+    falling back to `plyer` on macOS/Linux.
+    """
+    if os.name == "nt":
+        try:
+            from winotify import Notification, audio
+
+            toast = Notification(
+                app_id="Footnote Watcher",
+                title=title[:80],
+                msg=message[:240],
+                duration="short",
+            )
+            toast.set_audio(audio.Default, loop=False)
+            if launch_url:
+                toast.add_actions(label="Open in Footnote", launch=launch_url)
+            toast.show()
+            return True, "winotify_toast_sent"
+        except Exception as exc:
+            print(f"[winotify Notice] {exc}")
+
     try:
         from plyer import notification
 
@@ -310,6 +340,7 @@ def dispatch_watchlist_alert(
     override_reason: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Evaluate / fire a live desktop + email alert for `ticker` and log to `watcher_config.json`."""
+    _refresh_env()
     sym = validate_ticker_symbol(ticker)
     cfg = read_watcher_config()
 
@@ -332,9 +363,10 @@ def dispatch_watchlist_alert(
         f"Manual test alert ({change_pct:+.2f}%)" if is_test else f"Intraday threshold breached ({change_pct:+.2f}%)"
     )
 
+    deep_link = f"{cfg.get('web_app_url', 'http://localhost:5173').rstrip('/')}/?ticker={sym}"
     toast_title = f"{'Test · ' if is_test else ''}{sym} ${price:,.2f} ({change_pct:+.2f}%)"
     toast_msg = f"[{signal_bias}] {top_headline}"
-    toast_ok, toast_status = send_desktop_toast(toast_title, toast_msg)
+    toast_ok, toast_status = send_desktop_toast(toast_title, toast_msg, launch_url=deep_link)
 
     email_ok, email_status = send_alert_email(
         to_email=cfg.get("alert_email", ""),

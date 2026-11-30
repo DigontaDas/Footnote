@@ -1,5 +1,15 @@
 @echo off
-title Footnote Background Desktop Watcher
+setlocal
+title Footnote Desktop Watcher
 cd /d "%~dp0"
+
+set PY="..\backend\.venv\Scripts\python.exe"
+if not exist %PY% (
+    echo [ERROR] Python environment not found at ..\backend\.venv\Scripts\python.exe
+    pause
+    exit /b 1
+)
+
+echo Launching Footnote Desktop Companion & System Tray Watcher...
 start "" "..\backend\.venv\Scripts\pythonw.exe" "%~dp0tray_watcher.py"
-echo Footnote Watcher launched in the Windows system tray.
+exit /b 0
