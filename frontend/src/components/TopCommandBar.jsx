@@ -133,30 +133,30 @@ export default function TopCommandBar({
             </button>
 
             {activeTicker && (
-              <>
-                <div className="h-5 w-px bg-hairline-border hidden sm:block" aria-hidden="true" />
+              <div className="hidden sm:flex items-center gap-gutter-md min-w-0">
+                <div className="h-5 w-px bg-hairline-border" aria-hidden="true" />
                 {loadingOverview ? (
                   <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm glass-well">
                     <span className="w-1.5 h-1.5 rounded-full bg-warm-gold animate-ping" />
-                    <span className="font-mono text-[11px] sm:text-mono-sm text-muted-slate tabular-nums">
+                    <span className="font-mono text-mono-sm text-muted-slate tabular-nums">
                       {activeTicker}...
                     </span>
                   </div>
                 ) : overview ? (
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-sm border border-white/10 shadow-inner transition-all ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-white/10 shadow-inner transition-all ${
                         isPositive ? 'bg-emerald-tint/90' : 'bg-crimson-tint/90'
                       } ${flashClass}`}
                     >
-                      <span className="font-mono text-[11px] sm:text-mono-sm text-crisp-off-white font-semibold tabular-nums">
+                      <span className="font-mono text-mono-sm text-crisp-off-white font-semibold tabular-nums">
                         {overview.ticker}
                       </span>
-                      <span className="font-mono text-[11px] sm:text-mono-sm text-crisp-off-white tabular-nums">
+                      <span className="font-mono text-mono-sm text-crisp-off-white tabular-nums">
                         {formatPrice(overview.price)}
                       </span>
                       <span
-                        className={`hidden xs:inline font-mono text-[11px] sm:text-mono-sm tabular-nums ${
+                        className={`font-mono text-mono-sm tabular-nums ${
                           isPositive ? 'text-emerald' : 'text-crimson'
                         }`}
                       >
@@ -189,7 +189,7 @@ export default function TopCommandBar({
                     )}
                   </div>
                 ) : null}
-              </>
+              </div>
             )}
           </div>
 
@@ -331,27 +331,44 @@ export default function TopCommandBar({
           </div>
         </div>
 
-        {/* Row 2 (Mobile Search Bar < md) */}
-        <form onSubmit={handleSubmit} className="md:hidden pb-2">
-          <div className="flex items-center glass-well rounded-[6px] px-3 py-1.5 focus-within:border-warm-gold/80">
-            <span className="material-symbols-outlined text-[16px] text-muted-slate mr-2">
-              search
-            </span>
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value.toUpperCase())}
-              placeholder="Search US stock ticker (NVDA, AAPL, AMD)..."
-              className="w-full bg-transparent border-0 text-body-sm text-crisp-off-white placeholder:text-muted-slate focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="px-2 py-0.5 rounded-sm bg-gold-tint border border-warm-gold/40 font-mono text-[11px] text-warm-gold"
-            >
-              GO
-            </button>
-          </div>
-        </form>
+        {/* Row 2 (Mobile Live Price Strip + Search Bar < md) */}
+        <div className="md:hidden pb-2 space-y-1.5">
+          {activeTicker && overview && (
+            <div className="sm:hidden flex items-center justify-between px-2.5 py-1 rounded-sm border border-white/10 bg-[#0D1017]">
+              <div className="flex items-center gap-2 font-mono text-mono-sm tabular-nums">
+                <span className="font-semibold text-warm-gold">{overview.ticker}</span>
+                <span className="text-crisp-off-white">{formatPrice(overview.price)}</span>
+                <span className={isPositive ? 'text-emerald' : 'text-crimson'}>
+                  {formatPercent(overview.price_change_pct, true, 1)}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald animate-pulse" />
+                LIVE
+              </span>
+            </div>
+          )}
+          <form onSubmit={handleSubmit}>
+            <div className="flex items-center glass-well rounded-[6px] px-3 py-1.5 focus-within:border-warm-gold/80">
+              <span className="material-symbols-outlined text-[16px] text-muted-slate mr-2">
+                search
+              </span>
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value.toUpperCase())}
+                placeholder="Search US stock ticker (NVDA, AAPL, AMD)..."
+                className="w-full bg-transparent border-0 text-body-sm text-crisp-off-white placeholder:text-muted-slate focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-2 py-0.5 rounded-sm bg-gold-tint border border-warm-gold/40 font-mono text-[11px] text-warm-gold"
+              >
+                GO
+              </button>
+            </div>
+          </form>
+        </div>
 
         {/* Row 3 (Mobile & Tablet Scrollable Tab Bar < xl when Workspace/Admin active) */}
         {showWorkspaceTabs && (
