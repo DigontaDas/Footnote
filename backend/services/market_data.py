@@ -1195,7 +1195,7 @@ def get_company_signals(ticker: str) -> Dict[str, Any]:
         # 5. Recent Official SEC EDGAR Filings Feed (10-K, 10-Q, 8-K)
         sec_filings: List[Dict[str, Any]] = []
         try:
-            with UPSTREAM_GOVERNOR.sec_slot():
+            with UPSTREAM_GOVERNOR:
                 comp = Company(clean_ticker)
                 cik_str = str(getattr(comp, "cik", "")).lstrip("0")
                 for form_type, take_n in (("10-K", 2), ("10-Q", 3), ("8-K", 3)):
