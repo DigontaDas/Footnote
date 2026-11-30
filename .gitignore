@@ -16,3 +16,7 @@ data/
 node_modules/
 frontend/dist/
 .DS_Store
+
+# Local Desktop Watcher Personal Config (stores user alert_email)
+desktop_agent/watcher_config.json
+desktop_agent/*.tmp

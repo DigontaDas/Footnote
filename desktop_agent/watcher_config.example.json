@@ -1,0 +1,24 @@
+{
+  "alert_email": "",
+  "monitoring_enabled": true,
+  "poll_interval_seconds": 60,
+  "cooldown_minutes": 240,
+  "web_app_url": "http://localhost:5173",
+  "watchlist": [
+    {
+      "ticker": "NVDA",
+      "drop_pct_threshold": -3.0,
+      "target_price_below": null,
+      "enabled": true,
+      "last_alerted_at": null
+    },
+    {
+      "ticker": "AAPL",
+      "drop_pct_threshold": -2.5,
+      "target_price_below": 210.0,
+      "enabled": true,
+      "last_alerted_at": null
+    }
+  ],
+  "recent_alerts": []
+}

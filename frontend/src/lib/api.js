@@ -141,6 +141,35 @@ export function fetchCompanySignals(ticker) {
   return cachedGet(`signals:${sym}`, `/api/company/${encodeURIComponent(sym)}/signals`, 180_000);
 }
 
+export function fetchCompanyNewsSignal(ticker) {
+  const sym = ticker.trim().toUpperCase();
+  return cachedGet(`news_signal:${sym}`, `/api/company/${encodeURIComponent(sym)}/news-signal`, 120_000);
+}
+
+export function fetchWatchlistAlerts() {
+  return requestJson('/api/watchlist');
+}
+
+export function saveWatchlistAlerts(payload) {
+  return requestJson('/api/watchlist', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteWatchlistRule(ticker) {
+  return requestJson(`/api/watchlist/${encodeURIComponent(ticker.trim().toUpperCase())}`, {
+    method: 'DELETE',
+  });
+}
+
+export function triggerWatchlistTestAlert(ticker = 'NVDA') {
+  return requestJson('/api/watchlist/test-alert', {
+    method: 'POST',
+    body: JSON.stringify({ ticker: ticker.trim().toUpperCase() }),
+  });
+}
+
 export function ingestCompanyFiling(ticker, form = '10-K', force = false) {
   return requestJson(`/api/company/${encodeURIComponent(ticker.trim().toUpperCase())}/ingest`, {
     method: 'POST',

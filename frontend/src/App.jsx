@@ -14,6 +14,7 @@ import TopCommandBar from './components/TopCommandBar';
 import LandingHero from './components/LandingHero';
 import Footer3D from './components/Footer3D';
 import UserGuideModal from './components/UserGuideModal';
+import WatchlistAlertsDrawer from './components/WatchlistAlertsDrawer';
 
 const OverviewTab = lazy(() => import('./components/OverviewTab'));
 const FilingCopilotTab = lazy(() => import('./components/FilingCopilotTab'));
@@ -45,6 +46,7 @@ export default function App() {
 
   const [adminUser, setAdminUser] = useState(() => getStoredAdmin().user);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [alertsDrawerOpen, setAlertsDrawerOpen] = useState(false);
 
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
   const [priceFlashDirection, setPriceFlashDirection] = useState(null);
@@ -218,6 +220,7 @@ export default function App() {
         loadingOverview={loadingOverview}
         theme={theme}
         onToggleTheme={toggleTheme}
+        onOpenAlerts={() => setAlertsDrawerOpen(true)}
         autoSyncEnabled={autoSyncEnabled}
         onToggleAutoSync={() => setAutoSyncEnabled((v) => !v)}
         priceFlashDirection={priceFlashDirection}
@@ -313,6 +316,13 @@ export default function App() {
         isOpen={guideModalOpen}
         onClose={() => setGuideModalOpen(false)}
         onJumpToModule={handleGuideJump}
+      />
+
+      <WatchlistAlertsDrawer
+        isOpen={alertsDrawerOpen}
+        onClose={() => setAlertsDrawerOpen(false)}
+        activeTicker={activeTicker}
+        onSelectTicker={handleSelectTicker}
       />
     </div>
   );

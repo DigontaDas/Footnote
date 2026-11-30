@@ -43,7 +43,16 @@ from services.market_data import (
     get_company_signals,
     get_live_quote,
 )
+from services.news_signal import get_company_news_signal
 from services.rag_engine import get_ingestion_status, ingest_company_filing, query_filing
+from services.watchlist_alerts import (
+    TestAlertRequest,
+    WatchlistConfigUpdate,
+    delete_watchlist_ticker,
+    dispatch_watchlist_alert,
+    get_watchlist_with_quotes,
+    upsert_watchlist_config,
+)
 from services.security_middleware import (
     SecurityAndRateLimitMiddleware,
     validate_ticker_symbol,
@@ -282,6 +291,71 @@ def api_company_signals(ticker: str, request: Request) -> Dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
         raise _safe_500(request, f"Signals lookup for '{clean_ticker}'", exc) from exc
+
+
+@app.get("/api/company/{ticker}/news-signal", tags=["News Signal Engine"])
+def api_company_news_signal(ticker: str, request: Request) -> Dict[str, Any]:
+    """24h FinBERT news sentiment, time-decayed directional bias, volatility alert & SQLite hit-rate ledger."""
+    try:
+        clean_ticker = validate_ticker_symbol(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        return get_company_news_signal(clean_ticker)
+    except TickerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, f"24h news signal for '{clean_ticker}'", exc) from exc
+
+
+# ---------------------------------------------------------------------------
+# Zero-Login Watchlist & Desktop Companion Alert Endpoints
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/watchlist", tags=["Watchlist & Alerts"])
+def api_get_watchlist(request: Request) -> Dict[str, Any]:
+    try:
+        return get_watchlist_with_quotes()
+    except Exception as exc:
+        raise _safe_500(request, "Read local watchlist configuration", exc) from exc
+
+
+@app.post("/api/watchlist", tags=["Watchlist & Alerts"])
+def api_upsert_watchlist(body: WatchlistConfigUpdate, request: Request) -> Dict[str, Any]:
+    try:
+        return upsert_watchlist_config(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, "Update local watchlist configuration", exc) from exc
+
+
+@app.delete("/api/watchlist/{ticker}", tags=["Watchlist & Alerts"])
+def api_delete_watchlist_rule(ticker: str, request: Request) -> Dict[str, Any]:
+    try:
+        return delete_watchlist_ticker(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, f"Remove '{ticker}' from watchlist", exc) from exc
+
+
+@app.post("/api/watchlist/test-alert", tags=["Watchlist & Alerts"])
+def api_trigger_test_alert(
+    request: Request,
+    body: Optional[TestAlertRequest] = None,
+) -> Dict[str, Any]:
+    req = body or TestAlertRequest()
+    try:
+        return dispatch_watchlist_alert(ticker=req.ticker, is_test=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except TickerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, f"Test alert dispatch for '{req.ticker}'", exc) from exc
 
 
 @app.post("/api/company/{ticker}/ingest", tags=["Filing RAG"])

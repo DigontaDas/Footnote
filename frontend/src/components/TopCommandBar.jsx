@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
   Moon,
   Search,
   Sun,
@@ -71,6 +72,7 @@ export default function TopCommandBar({
   loadingOverview,
   theme,
   onToggleTheme,
+  onOpenAlerts,
   autoSyncEnabled = true,
   onToggleAutoSync,
   priceFlashDirection = null,
@@ -308,6 +310,23 @@ export default function TopCommandBar({
                 })}
               </div>
             </nav>
+
+            {onOpenAlerts && (
+              <button
+                type="button"
+                onClick={onOpenAlerts}
+                aria-label="Watchlist & Alerts"
+                title="Watchlist & Background Alerts"
+                className="fn-btn-secondary relative inline-flex items-center justify-center h-8 w-8 cursor-pointer"
+              >
+                <Bell className="h-3.5 w-3.5" strokeWidth={1.6} style={{ color: 'var(--accent)' }} />
+                <span
+                  className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: 'var(--pos)' }}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
 
             <button
               type="button"

@@ -19,6 +19,7 @@ import {
   formatPrice,
 } from '../lib/api';
 import ScrollReveal from './ScrollReveal';
+import NewsSignalCard from './NewsSignalCard';
 
 function OverviewSkeleton() {
   return (
@@ -639,6 +640,11 @@ export default function OverviewTab({
           </article>
         </ScrollReveal>
       </section>
+
+      {/* 24-Hour FinBERT News Sentiment & Directional Signal Engine */}
+      <ScrollReveal delay={50}>
+        <NewsSignalCard ticker={overview.ticker} />
+      </ScrollReveal>
 
       {/* Standardized XBRL Financial Statements */}
       <ScrollReveal delay={60}>
