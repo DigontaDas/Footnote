@@ -1,0 +1,18 @@
+# Python & Virtual Env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Local Cache & Vector Store
+backend/data/
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+.DS_Store

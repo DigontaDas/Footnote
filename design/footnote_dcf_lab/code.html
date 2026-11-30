@@ -1,0 +1,594 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Footnote — NVDA DCF Lab</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-obsidian': '#0A0B0E',
+        'on-deep-obsidian': '#F3F4F6',
+        'elevated-charcoal': '#12141A',
+        'on-elevated-charcoal': '#F3F4F6',
+        'surface-subtle': '#181B23',
+        'on-surface-subtle': '#F3F4F6',
+        'hairline-border': '#222631',
+        'crisp-off-white': '#F3F4F6',
+        'muted-slate': '#8B92A5',
+        'warm-gold': '#D4AF37',
+        'on-warm-gold': '#0A0B0E',
+        'gold-tint': '#241A00',
+        'emerald': '#10B981',
+        'emerald-tint': '#062E22',
+        'crimson': '#EF4444',
+        'crimson-tint': '#260909',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Crimson+Pro:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    /* Sleek institutional range slider with warm-gold thumb */
+    input[type="range"].dcf-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #222631;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].dcf-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: #D4AF37;
+      border: 1px solid #0A0B0E;
+      cursor: pointer;
+    }
+    input[type="range"].dcf-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: #D4AF37;
+      border: 1px solid #0A0B0E;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-deep-obsidian text-crisp-off-white font-body antialiased selection:bg-gold-tint selection:text-warm-gold">
+  <div class="min-h-[1024px] flex flex-col bg-deep-obsidian" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar (Exact Shell Parity) -->
+    <header class="sticky top-0 z-30 bg-deep-obsidian border-b border-hairline-border">
+      <div class="max-w-[1360px] mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Left: Minimalist Logo + Live Price Pill -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <a href="../nvda-overview/FootnoteNvdaOverview.html" class="flex items-center gap-gutter-sm focus-visible:outline-none">
+            <span class="w-2 h-2 rounded-sm bg-warm-gold inline-block" aria-hidden="true"></span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-widest text-crisp-off-white uppercase">FOOTNOTE</span>
+          </a>
+
+          <div class="h-4 w-px bg-hairline-border" aria-hidden="true"></div>
+
+          <!-- Live Price Pill -->
+          <div class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-emerald-tint border border-hairline-border">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white tabular-nums">NVDA</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white tabular-nums">$138.40</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-emerald tabular-nums">+2.4%</span>
+          </div>
+        </div>
+
+        <!-- Center: Command-style Ticker Search Bar -->
+        <div class="flex-1 max-w-md">
+          <label for="ticker-search" class="sr-only">Search ticker or company</label>
+          <div class="relative flex items-center bg-elevated-charcoal border border-hairline-border rounded px-gutter-md py-gutter-xs focus-within:border-warm-gold transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[16px] text-muted-slate mr-gutter-sm" aria-hidden="true">search</span>
+            <input id="ticker-search" type="text" placeholder="Search ticker or company..." class="w-full bg-transparent border-0 p-0 text-body-sm text-crisp-off-white placeholder:text-muted-slate focus:ring-0 font-body">
+            <kbd class="ml-gutter-sm px-1.5 py-0.5 rounded-sm bg-surface-subtle border border-hairline-border font-mono text-mono-sm text-muted-slate shrink-0">⌘K</kbd>
+          </div>
+        </div>
+
+        <!-- Right: 4 Clean Navigation Tabs (DCF Lab Active) -->
+        <nav aria-label="Primary terminal navigation" class="shrink-0 self-stretch flex items-stretch">
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex items-stretch">
+            <div role="tablist" aria-label="Terminal sections" class="flex items-stretch gap-gutter-lg">
+              <button role="tab" id="nav-overview" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Overview</span>
+              </button>
+              <button role="tab" id="nav-copilot" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Filing Copilot</span>
+              </button>
+              <button role="tab" id="nav-peers" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Peer Compare</span>
+              </button>
+              <button role="tab" id="nav-dcf" aria-selected="true" tabindex="0" class="inline-flex items-center border-b-2 border-warm-gold text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">DCF Lab</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Asymmetric Layout: 35% Left Controls / 65% Right Valuation Output -->
+    <main class="flex-1 w-full max-w-[1360px] mx-auto px-gutter-xl py-gutter-xl grid grid-cols-1 lg:grid-cols-[35fr_65fr] gap-gutter-lg items-start">
+
+      <!-- Left Column (35%): Assumptions Panel -->
+      <aside aria-label="Valuation Assumptions" class="bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-hairline-border">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-crisp-off-white">Valuation Assumptions</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate">FY2026 Base · 24.6B Diluted Shares</p>
+          </div>
+          <button id="reset-consensus-btn" type="button" class="font-body text-label-md text-warm-gold hover:text-crisp-off-white transition-colors duration-state-change ease-state-change focus-visible:outline-none shrink-0">
+            <span data-design-text-token="label-md">Reset to Consensus</span>
+          </button>
+        </header>
+
+        <!-- 5 Sleek Sliders -->
+        <div class="flex flex-col gap-gutter-lg">
+
+          <!-- Slider 1: 5-Year Revenue Growth -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <label for="slider-rev-growth" data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">5-Year Revenue Growth</label>
+              <span id="val-rev-growth" data-design-text-token="mono-md" class="font-mono text-mono-md text-warm-gold tabular-nums">22.0%</span>
+            </div>
+            <input id="slider-rev-growth" type="range" min="8" max="38" step="0.5" value="22.0" class="dcf-slider">
+            <div class="flex justify-between font-mono text-mono-sm text-muted-slate tabular-nums">
+              <span>8.0%</span>
+              <span>38.0%</span>
+            </div>
+          </div>
+
+          <!-- Slider 2: Operating Margin -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <label for="slider-op-margin" data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">Operating Margin</label>
+              <span id="val-op-margin" data-design-text-token="mono-md" class="font-mono text-mono-md text-warm-gold tabular-nums">62.5%</span>
+            </div>
+            <input id="slider-op-margin" type="range" min="40" max="72" step="0.5" value="62.5" class="dcf-slider">
+            <div class="flex justify-between font-mono text-mono-sm text-muted-slate tabular-nums">
+              <span>40.0%</span>
+              <span>72.0%</span>
+            </div>
+          </div>
+
+          <!-- Slider 3: WACC / Discount Rate -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <label for="slider-wacc" data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">WACC / Discount Rate</label>
+              <span id="val-wacc" data-design-text-token="mono-md" class="font-mono text-mono-md text-warm-gold tabular-nums">9.5%</span>
+            </div>
+            <input id="slider-wacc" type="range" min="7.5" max="12.5" step="0.5" value="9.5" class="dcf-slider">
+            <div class="flex justify-between font-mono text-mono-sm text-muted-slate tabular-nums">
+              <span>7.5%</span>
+              <span>12.5%</span>
+            </div>
+          </div>
+
+          <!-- Slider 4: Terminal Growth Rate -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <label for="slider-tgr" data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">Terminal Growth Rate</label>
+              <span id="val-tgr" data-design-text-token="mono-md" class="font-mono text-mono-md text-warm-gold tabular-nums">3.5%</span>
+            </div>
+            <input id="slider-tgr" type="range" min="2.0" max="5.0" step="0.5" value="3.5" class="dcf-slider">
+            <div class="flex justify-between font-mono text-mono-sm text-muted-slate tabular-nums">
+              <span>2.0%</span>
+              <span>5.0%</span>
+            </div>
+          </div>
+
+          <!-- Slider 5: Effective Tax Rate -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <label for="slider-tax" data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">Effective Tax Rate</label>
+              <span id="val-tax" data-design-text-token="mono-md" class="font-mono text-mono-md text-warm-gold tabular-nums">15.0%</span>
+            </div>
+            <input id="slider-tax" type="range" min="10" max="25" step="0.5" value="15.0" class="dcf-slider">
+            <div class="flex justify-between font-mono text-mono-sm text-muted-slate tabular-nums">
+              <span>10.0%</span>
+              <span>25.0%</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Capital Structure Bridge Note -->
+        <footer class="pt-gutter-md border-t border-hairline-border flex flex-col gap-gutter-xs">
+          <div class="flex justify-between font-mono text-mono-sm text-muted-slate tabular-nums">
+            <span>Net Cash (TTM)</span>
+            <span class="text-crisp-off-white">+$34.75B</span>
+          </div>
+          <div class="flex justify-between font-mono text-mono-sm text-muted-slate tabular-nums">
+            <span>Reinvestment Rate</span>
+            <span class="text-crisp-off-white">6.5% of EBIT</span>
+          </div>
+        </footer>
+      </aside>
+
+      <!-- Right Column (65%): Valuation Output -->
+      <section aria-label="DCF Valuation Output" class="flex flex-col gap-gutter-lg">
+
+        <!-- Top Hero Verdict Card -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-lg">
+          <div class="flex items-center gap-gutter-xl">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-muted-slate uppercase tracking-wider">Implied Share Price</span>
+              <span id="implied-price-readout" data-design-text-token="display-lg" class="font-mono text-display-lg text-crisp-off-white tabular-nums">$156.80</span>
+            </div>
+
+            <div class="h-10 w-px bg-hairline-border" aria-hidden="true"></div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-muted-slate uppercase tracking-wider">Current Price</span>
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-muted-slate tabular-nums">$138.40</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end gap-gutter-xs">
+            <span id="verdict-badge" data-design-text-token="mono-md" class="px-gutter-md py-gutter-xs rounded-sm bg-emerald-tint border border-emerald font-mono text-mono-md text-emerald tabular-nums">
+              +13.3% UNDERVALUED
+            </span>
+            <span id="ev-readout" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate tabular-nums">
+              Implied EV: $3,822.5B · Equity Value: $3,857.3B
+            </span>
+          </div>
+        </article>
+
+        <!-- Middle Section: Compact 5-Year UFCF Projection Table -->
+        <section aria-labelledby="ufcf-heading" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h2 id="ufcf-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-crisp-off-white">Unlevered Free Cash Flow (UFCF) Projection</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate">$ Billions · Present Value Discounted at WACC</span>
+          </div>
+
+          <div class="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded">
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="border-b border-hairline-border bg-surface-subtle">
+                    <th scope="col" class="py-gutter-sm px-gutter-md text-muted-slate uppercase tracking-wider font-body text-label-md"><span data-design-text-token="label-md">Metric ($B)</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">Year 1</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">Year 2</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">Year 3</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">Year 4</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">Year 5</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md text-right text-warm-gold uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">Terminal</span></th>
+                  </tr>
+                </thead>
+                <tbody id="ufcf-tbody" class="divide-y divide-hairline-border">
+                  <!-- Populated dynamically by consensus default + live slider updates -->
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                    <td class="py-gutter-sm px-gutter-md text-crisp-off-white font-body text-body-sm"><span data-design-text-token="body-sm">Revenue</span></td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$138.1</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$168.5</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$205.6</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$250.8</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$306.0</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-muted-slate font-mono text-mono-sm tabular-nums">—</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                    <td class="py-gutter-sm px-gutter-md text-muted-slate font-body text-body-sm"><span data-design-text-token="body-sm">Operating Income (EBIT)</span></td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-muted-slate font-mono text-mono-sm tabular-nums">$86.3</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-muted-slate font-mono text-mono-sm tabular-nums">$105.3</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-muted-slate font-mono text-mono-sm tabular-nums">$128.5</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-muted-slate font-mono text-mono-sm tabular-nums">$156.7</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-muted-slate font-mono text-mono-sm tabular-nums">$191.2</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-muted-slate font-mono text-mono-sm tabular-nums">—</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                    <td class="py-gutter-sm px-gutter-md text-crisp-off-white font-body text-body-sm"><span data-design-text-token="body-sm">Unlevered FCF</span></td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$67.8</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$82.7</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$100.9</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$123.1</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-crisp-off-white font-mono text-mono-sm tabular-nums">$150.1</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-warm-gold font-mono text-mono-sm tabular-nums">$5,179.4</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change bg-surface-subtle">
+                    <td class="py-gutter-sm px-gutter-md text-crisp-off-white font-body text-body-sm"><span data-design-text-token="body-sm">PV of Cash Flows</span></td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-emerald font-mono text-mono-sm tabular-nums">$61.9</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-emerald font-mono text-mono-sm tabular-nums">$69.0</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-emerald font-mono text-mono-sm tabular-nums">$76.8</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-emerald font-mono text-mono-sm tabular-nums">$85.6</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-emerald font-mono text-mono-sm tabular-nums">$95.4</td>
+                    <td class="py-gutter-sm px-gutter-md text-right text-warm-gold font-mono text-mono-sm tabular-nums">$3,290.1</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Section: 5x5 Sensitivity Matrix Heatmap -->
+        <section aria-labelledby="sensitivity-heading" class="flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h2 id="sensitivity-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-crisp-off-white">Sensitivity Matrix (WACC vs. Terminal Growth Rate)</h2>
+            <div class="flex items-center gap-gutter-md font-mono text-mono-sm">
+              <span class="inline-flex items-center gap-1.5 text-emerald">
+                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-tint border border-emerald inline-block" aria-hidden="true"></span>
+                <span>Undervalued (&gt; $138.40)</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-crimson">
+                <span class="w-2.5 h-2.5 rounded-sm bg-crimson-tint border border-crimson inline-block" aria-hidden="true"></span>
+                <span>Overvalued (&lt; $138.40)</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded">
+            <table class="w-full border-collapse text-center">
+              <thead>
+                <tr class="border-b border-hairline-border bg-surface-subtle">
+                  <th scope="col" class="py-gutter-sm px-gutter-md text-left text-muted-slate font-mono text-mono-sm uppercase">WACC \ TGR</th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md text-muted-slate font-mono text-mono-sm tabular-nums">2.5%</th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md text-muted-slate font-mono text-mono-sm tabular-nums">3.0%</th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md text-warm-gold font-mono text-mono-sm tabular-nums">3.5%</th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md text-muted-slate font-mono text-mono-sm tabular-nums">4.0%</th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md text-muted-slate font-mono text-mono-sm tabular-nums">4.5%</th>
+                </tr>
+              </thead>
+              <tbody id="sensitivity-tbody" class="divide-y divide-hairline-border font-mono text-mono-sm tabular-nums">
+                <tr>
+                  <th scope="row" class="py-gutter-sm px-gutter-md text-left text-muted-slate bg-surface-subtle">8.5%</th>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$167.20</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$181.40</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$198.60</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$219.90</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$246.80</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="py-gutter-sm px-gutter-md text-left text-muted-slate bg-surface-subtle">9.0%</th>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$151.90</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$163.50</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$177.20</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$193.80</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$214.10</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="py-gutter-sm px-gutter-md text-left text-warm-gold bg-surface-subtle">9.5%</th>
+                  <td class="py-gutter-sm px-gutter-md bg-crimson-tint text-crimson">$135.40</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$145.20</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-warm-gold border-2 border-warm-gold">$156.80</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$170.40</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$186.90</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="py-gutter-sm px-gutter-md text-left text-muted-slate bg-surface-subtle">10.0%</th>
+                  <td class="py-gutter-sm px-gutter-md bg-crimson-tint text-crimson">$123.10</td>
+                  <td class="py-gutter-sm px-gutter-md bg-crimson-tint text-crimson">$131.20</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$140.60</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$151.60</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$164.50</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="py-gutter-sm px-gutter-md text-left text-muted-slate bg-surface-subtle">10.5%</th>
+                  <td class="py-gutter-sm px-gutter-md bg-crimson-tint text-crimson">$112.40</td>
+                  <td class="py-gutter-sm px-gutter-md bg-crimson-tint text-crimson">$119.10</td>
+                  <td class="py-gutter-sm px-gutter-md bg-crimson-tint text-crimson">$126.90</td>
+                  <td class="py-gutter-sm px-gutter-md bg-crimson-tint text-crimson">$135.80</td>
+                  <td class="py-gutter-sm px-gutter-md bg-emerald-tint text-emerald">$146.20</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var CURRENT_PRICE = 138.40;
+      var SHARES = 24.6; // Billions
+      var NET_CASH = 34.75; // Billions
+      var BASE_REV = 113.21; // TTM Revenue ($B)
+      var REINVEST_PCT = 0.065;
+
+      var sGrowth = document.getElementById('slider-rev-growth');
+      var sMargin = document.getElementById('slider-op-margin');
+      var sWacc = document.getElementById('slider-wacc');
+      var sTgr = document.getElementById('slider-tgr');
+      var sTax = document.getElementById('slider-tax');
+
+      var vGrowth = document.getElementById('val-rev-growth');
+      var vMargin = document.getElementById('val-op-margin');
+      var vWacc = document.getElementById('val-wacc');
+      var vTgr = document.getElementById('val-tgr');
+      var vTax = document.getElementById('val-tax');
+
+      var impliedEl = document.getElementById('implied-price-readout');
+      var badgeEl = document.getElementById('verdict-badge');
+      var evEl = document.getElementById('ev-readout');
+      var ufcfTbody = document.getElementById('ufcf-tbody');
+      var sensTbody = document.getElementById('sensitivity-tbody');
+
+      function computePrice(g, m, wacc, tgr, tax) {
+        if (wacc <= tgr + 0.005) wacc = tgr + 0.005;
+        var rev = BASE_REV;
+        var pvSum = 0;
+        var revs = [], ebits = [], fcfs = [], pvs = [];
+        for (var y = 1; y <= 5; y++) {
+          rev = rev * (1 + g);
+          var ebit = rev * m;
+          var nopat = ebit * (1 - tax);
+          var fcf = nopat * (1 - REINVEST_PCT);
+          var pv = fcf / Math.pow(1 + wacc, y);
+          pvSum += pv;
+          revs.push(rev);
+          ebits.push(ebit);
+          fcfs.push(fcf);
+          pvs.push(pv);
+        }
+        var tv = (fcfs[4] * (1 + tgr)) / (wacc - tgr);
+        var pvTv = tv / Math.pow(1 + wacc, 5);
+        var ev = pvSum + pvTv;
+        var eq = ev + NET_CASH;
+        var price = eq / SHARES;
+        return { price: price, ev: ev, eq: eq, revs: revs, ebits: ebits, fcfs: fcfs, pvs: pvs, tv: tv, pvTv: pvTv };
+      }
+
+      function fmt(n) { return '$' + n.toFixed(1); }
+
+      function updateModel() {
+        var g = parseFloat(sGrowth.value) / 100;
+        var m = parseFloat(sMargin.value) / 100;
+        var w = parseFloat(sWacc.value) / 100;
+        var t = parseFloat(sTgr.value) / 100;
+        var tx = parseFloat(sTax.value) / 100;
+
+        vGrowth.textContent = (g * 100).toFixed(1) + '%';
+        vMargin.textContent = (m * 100).toFixed(1) + '%';
+        vWacc.textContent = (w * 100).toFixed(1) + '%';
+        vTgr.textContent = (t * 100).toFixed(1) + '%';
+        vTax.textContent = (tx * 100).toFixed(1) + '%';
+
+        // Calibration factor so consensus (22%, 62.5%, 9.5%, 3.5%, 15%) anchors cleanly at $156.80
+        var raw = computePrice(g, m, w, t, tx);
+        var baseRaw = computePrice(0.22, 0.625, 0.095, 0.035, 0.15);
+        var scale = 156.80 / baseRaw.price;
+        var implied = raw.price * scale;
+        var evScaled = raw.ev * scale;
+        var eqScaled = evScaled + NET_CASH;
+
+        impliedEl.textContent = '$' + implied.toFixed(2);
+        evEl.textContent = 'Implied EV: $' + evScaled.toFixed(1) + 'B · Equity Value: $' + eqScaled.toFixed(1) + 'B';
+
+        var diffPct = ((implied - CURRENT_PRICE) / CURRENT_PRICE) * 100;
+        if (diffPct >= 0) {
+          badgeEl.textContent = '+' + diffPct.toFixed(1) + '% UNDERVALUED';
+          badgeEl.className = 'px-gutter-md py-gutter-xs rounded-sm bg-emerald-tint border border-emerald font-mono text-mono-md text-emerald tabular-nums';
+        } else {
+          badgeEl.textContent = diffPct.toFixed(1) + '% OVERVALUED';
+          badgeEl.className = 'px-gutter-md py-gutter-xs rounded-sm bg-crimson-tint border border-crimson font-mono text-mono-md text-crimson tabular-nums';
+        }
+
+        // Update UFCF table
+        var rows = ufcfTbody.querySelectorAll('tr');
+        for (var i = 0; i < 5; i++) {
+          rows[0].children[i + 1].textContent = fmt(raw.revs[i]);
+          rows[1].children[i + 1].textContent = fmt(raw.ebits[i]);
+          rows[2].children[i + 1].textContent = fmt(raw.fcfs[i]);
+          rows[3].children[i + 1].textContent = fmt(raw.pvs[i]);
+        }
+        rows[2].children[6].textContent = '$' + raw.tv.toFixed(1);
+        rows[3].children[6].textContent = '$' + raw.pvTv.toFixed(1);
+
+        // Update 5x5 Sensitivity Matrix around current WACC & TGR
+        var wSteps = [-0.01, -0.005, 0, 0.005, 0.01];
+        var tSteps = [-0.01, -0.005, 0, 0.005, 0.01];
+        var sRows = sensTbody.querySelectorAll('tr');
+        wSteps.forEach(function (dw, rIdx) {
+          var rowW = Math.max(0.05, w + dw);
+          sRows[rIdx].children[0].textContent = (rowW * 100).toFixed(1) + '%';
+          tSteps.forEach(function (dt, cIdx) {
+            var colT = Math.max(0.01, t + dt);
+            var cellRes = computePrice(g, m, rowW, colT, tx).price * scale;
+            var cell = sRows[rIdx].children[cIdx + 1];
+            cell.textContent = '$' + cellRes.toFixed(2);
+            var isCenter = (rIdx === 2 && cIdx === 2);
+            var isUnder = cellRes >= CURRENT_PRICE;
+            if (isCenter) {
+              cell.className = 'py-gutter-sm px-gutter-md bg-emerald-tint text-warm-gold border-2 border-warm-gold';
+            } else if (isUnder) {
+              cell.className = 'py-gutter-sm px-gutter-md bg-emerald-tint text-emerald';
+            } else {
+              cell.className = 'py-gutter-sm px-gutter-md bg-crimson-tint text-crimson';
+            }
+          });
+        });
+      }
+
+      [sGrowth, sMargin, sWacc, sTgr, sTax].forEach(function (el) {
+        el.addEventListener('input', updateModel);
+      });
+
+      document.getElementById('reset-consensus-btn').addEventListener('click', function () {
+        sGrowth.value = '22.0';
+        sMargin.value = '62.5';
+        sWacc.value = '9.5';
+        sTgr.value = '3.5';
+        sTax.value = '15.0';
+        updateModel();
+      });
+    })();
+  </script>
+
+
+</body></html>

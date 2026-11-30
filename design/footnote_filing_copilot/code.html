@@ -1,0 +1,391 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Footnote — NVDA Filing Copilot</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-obsidian': '#0A0B0E',
+        'on-deep-obsidian': '#F3F4F6',
+        'elevated-charcoal': '#12141A',
+        'on-elevated-charcoal': '#F3F4F6',
+        'surface-subtle': '#181B23',
+        'on-surface-subtle': '#F3F4F6',
+        'hairline-border': '#222631',
+        'crisp-off-white': '#F3F4F6',
+        'muted-slate': '#8B92A5',
+        'warm-gold': '#D4AF37',
+        'on-warm-gold': '#0A0B0E',
+        'gold-tint': '#241A00',
+        'emerald': '#10B981',
+        'emerald-tint': '#062E22',
+        'crimson': '#EF4444',
+        'crimson-tint': '#260909',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Crimson+Pro:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-deep-obsidian text-crisp-off-white font-body antialiased selection:bg-gold-tint selection:text-warm-gold">
+  <div class="min-h-[1024px] flex flex-col bg-deep-obsidian" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar (Exact Shell Parity with Overview) -->
+    <header class="sticky top-0 z-30 bg-deep-obsidian border-b border-hairline-border">
+      <div class="max-w-[1360px] mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Left: Minimalist Logo + Live Price Pill -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <a href="../nvda-overview/FootnoteNvdaOverview.html" class="flex items-center gap-gutter-sm focus-visible:outline-none">
+            <span class="w-2 h-2 rounded-sm bg-warm-gold inline-block" aria-hidden="true"></span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-widest text-crisp-off-white uppercase">FOOTNOTE</span>
+          </a>
+
+          <div class="h-4 w-px bg-hairline-border" aria-hidden="true"></div>
+
+          <!-- Live Price Pill -->
+          <div class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-emerald-tint border border-hairline-border">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white tabular-nums">NVDA</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white tabular-nums">$138.40</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-emerald tabular-nums">+2.4%</span>
+          </div>
+        </div>
+
+        <!-- Center: Command-style Ticker Search Bar -->
+        <div class="flex-1 max-w-md">
+          <label for="ticker-search" class="sr-only">Search ticker or company</label>
+          <div class="relative flex items-center bg-elevated-charcoal border border-hairline-border rounded px-gutter-md py-gutter-xs focus-within:border-warm-gold transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[16px] text-muted-slate mr-gutter-sm" aria-hidden="true">search</span>
+            <input id="ticker-search" type="text" placeholder="Search ticker or company..." class="w-full bg-transparent border-0 p-0 text-body-sm text-crisp-off-white placeholder:text-muted-slate focus:ring-0 font-body">
+            <kbd class="ml-gutter-sm px-1.5 py-0.5 rounded-sm bg-surface-subtle border border-hairline-border font-mono text-mono-sm text-muted-slate shrink-0">⌘K</kbd>
+          </div>
+        </div>
+
+        <!-- Right: 4 Clean Navigation Tabs (Filing Copilot Active) -->
+        <nav aria-label="Primary terminal navigation" class="shrink-0 self-stretch flex items-stretch">
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex items-stretch">
+            <div role="tablist" aria-label="Terminal sections" class="flex items-stretch gap-gutter-lg">
+              <button role="tab" id="nav-overview" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Overview</span>
+              </button>
+              <button role="tab" id="nav-copilot" aria-selected="true" tabindex="0" class="inline-flex items-center border-b-2 border-warm-gold text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Filing Copilot</span>
+              </button>
+              <button role="tab" id="nav-peers" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Peer Compare</span>
+              </button>
+              <button role="tab" id="nav-dcf" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">DCF Lab</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Split-Screen Workspace: 60% Left (Research Chat) / 40% Right (Source Verification Drawer) -->
+    <main class="flex-1 w-full max-w-[1360px] mx-auto grid grid-cols-1 lg:grid-cols-[60fr_40fr] border-x border-hairline-border">
+
+      <!-- Left Pane (60%): Research Chat -->
+      <section aria-label="AI Filing Research Chat" class="flex flex-col justify-between bg-deep-obsidian min-h-[760px]">
+
+        <!-- Top Subtle Status Bar -->
+        <div class="px-gutter-xl py-gutter-md border-b border-hairline-border flex items-center justify-between gap-gutter-md bg-deep-obsidian">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald inline-block" aria-hidden="true"></span>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate tabular-nums">
+              Indexed: NVDA FY2026 Form 10-K · 412 verifiable passages
+            </p>
+          </div>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-muted-slate uppercase tracking-wider">SEC EDGAR</span>
+        </div>
+
+        <!-- Chat Conversation Area -->
+        <div class="flex-1 px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+
+          <!-- User Question -->
+          <div class="flex justify-end">
+            <div class="max-w-xl bg-elevated-charcoal border border-hairline-border rounded px-gutter-lg py-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md mb-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-muted-slate uppercase tracking-wider">Analyst Query</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate tabular-nums">14:22 EST</span>
+              </div>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-crisp-off-white text-pretty">
+                What are the biggest supply chain and customer concentration risks?
+              </p>
+            </div>
+          </div>
+
+          <!-- Assistant Response -->
+          <article class="flex flex-col gap-gutter-md max-w-2xl">
+            <header class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[16px] text-warm-gold" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-md" class="font-body text-label-md text-warm-gold uppercase tracking-wider">Footnote Copilot · Verified Synthesis</span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md text-crisp-off-white">
+              <h2 data-design-text-token="headline-md" class="font-display text-headline-lg text-crisp-off-white text-balance">
+                Foundry &amp; CoWoS Packaging Concentration Remains Primary Bottleneck
+              </h2>
+
+              <p data-design-text-token="body-md" class="font-body text-body-md text-crisp-off-white leading-relaxed text-pretty">
+                NVIDIA&#39;s FY2026 Form 10-K highlights two structural dependencies that could constrain revenue recognition if hyperscaler demand or geopolitical conditions shift:
+              </p>
+
+              <ul class="flex flex-col gap-gutter-md pl-gutter-md border-l border-hairline-border">
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-baseline gap-gutter-sm">
+                    <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-crisp-off-white">Single-Source Foundry &amp; Advanced Packaging:</span>
+                    <button type="button" data-citation="item1a-p14" class="citation-pill inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-warm-gold font-mono text-mono-sm text-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">
+                      <span>[Item 1A · ¶14]</span>
+                    </button>
+                  </div>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-muted-slate text-pretty">
+                    Substantially all Blackwell and Hopper architecture GPUs are fabricated by TSMC in Taiwan, with CoWoS-L interposer capacity and HBM3e memory supply governed by non-cancellable multi-quarter purchase commitments.
+                  </p>
+                </li>
+
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-baseline gap-gutter-sm">
+                    <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-crisp-off-white">Hyperscaler Customer Concentration:</span>
+                    <button type="button" data-citation="item7-p08" class="citation-pill inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">
+                      <span>[Item 7 · ¶08]</span>
+                    </button>
+                  </div>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-muted-slate text-pretty">
+                    Two direct cloud service provider customers individually accounted for 14% and 12% of total consolidated revenue in FY2026, while top-four hyperscalers represented 46% of Data Center segment billings.
+                  </p>
+                </li>
+
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-baseline gap-gutter-sm">
+                    <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-crisp-off-white">Inventory &amp; Supply Commitment Exposure:</span>
+                    <button type="button" data-citation="item1a-p14" class="citation-pill inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">
+                      <span>[Item 1A · ¶14]</span>
+                    </button>
+                  </div>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-muted-slate text-pretty">
+                    Outstanding supply and capacity obligations reached $30.8B at fiscal year-end, creating gross margin sensitivity if architecture transitions outpace customer deployment schedules.
+                  </p>
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+
+        <!-- Bottom Input Bar with Starter Prompt Chips -->
+        <div class="px-gutter-xl py-gutter-lg border-t border-hairline-border bg-deep-obsidian flex flex-col gap-gutter-md">
+          <!-- Starter Prompt Chips -->
+          <div class="flex flex-wrap items-center gap-gutter-sm" aria-label="Suggested filing prompts">
+            <button type="button" data-prompt="Summarize MD&amp;A outlook" class="starter-chip px-gutter-md py-1 rounded-sm bg-elevated-charcoal border border-hairline-border font-body text-label-md text-muted-slate hover:text-crisp-off-white hover:border-warm-gold transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Summarize MD&amp;A outlook</span>
+            </button>
+            <button type="button" data-prompt="International revenue breakdown" class="starter-chip px-gutter-md py-1 rounded-sm bg-elevated-charcoal border border-hairline-border font-body text-label-md text-muted-slate hover:text-crisp-off-white hover:border-warm-gold transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">International revenue breakdown</span>
+            </button>
+            <button type="button" data-prompt="R&amp;D spend trend" class="starter-chip px-gutter-md py-1 rounded-sm bg-elevated-charcoal border border-hairline-border font-body text-label-md text-muted-slate hover:text-crisp-off-white hover:border-warm-gold transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">R&amp;D spend trend</span>
+            </button>
+          </div>
+
+          <!-- Input Row -->
+          <form id="copilot-form" class="flex items-center gap-gutter-sm bg-elevated-charcoal border border-hairline-border rounded px-gutter-md py-gutter-sm focus-within:border-warm-gold transition-colors duration-state-change ease-state-change">
+            <label for="copilot-input" class="sr-only">Ask a question about NVDA FY2026 Form 10-K</label>
+            <input id="copilot-input" type="text" placeholder="Interrogate FY2026 10-K footnotes, risk factors, or segment disclosures..." class="flex-1 bg-transparent border-0 p-0 text-body-md text-crisp-off-white placeholder:text-muted-slate focus:ring-0 font-body">
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-warm-gold bg-gold-tint text-warm-gold font-body text-label-md hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-gold shrink-0">
+              <span data-design-text-token="label-md">Ask Filing</span>
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_upward</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right Pane (40%): Source Verification Drawer -->
+      <aside aria-label="Source Verification Drawer" class="flex flex-col bg-elevated-charcoal border-t lg:border-t-0 lg:border-l border-hairline-border">
+
+        <!-- Drawer Header -->
+        <header class="px-gutter-lg py-gutter-md border-b border-hairline-border flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[16px] text-warm-gold" aria-hidden="true">verified</span>
+            <h2 data-design-text-token="label-md" class="font-body text-label-md text-crisp-off-white uppercase tracking-wider">VERBATIM FILING SOURCE</h2>
+          </div>
+
+          <span id="source-badge" data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold">
+            10-K · Item 1A: Risk Factors · Paragraph 14
+          </span>
+        </header>
+
+        <!-- Refined Dark-Mode SEC Document Reader -->
+        <div class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="bg-deep-obsidian border border-hairline-border rounded p-gutter-lg flex flex-col gap-gutter-md">
+            <!-- Filing Page Metadata -->
+            <div class="flex items-center justify-between border-b border-hairline-border pb-gutter-sm">
+              <span id="source-doc-title" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate">NVIDIA CORP · FORM 10-K · FY2026</span>
+              <span id="source-page-num" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate tabular-nums">Page 24</span>
+            </div>
+
+            <!-- Preceding Context Paragraph -->
+            <p id="source-context-before" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate leading-relaxed text-pretty">
+              We do not manufacture the semiconductor wafers, substrates, or memory components used in our products. Our foundry partners and assembly and test subcontractors operate facilities concentrated in Taiwan and South Korea.
+            </p>
+
+            <!-- Exact Cited Passage with Warm-Gold 15% Tint & Vertical Gold Left-Accent Bar -->
+            <blockquote id="source-passage" class="border-l-2 border-warm-gold bg-warm-gold/15 px-gutter-md py-gutter-md rounded-r-sm">
+              <p id="source-cited-text" data-design-text-token="body-md" class="font-body text-body-md text-crisp-off-white leading-relaxed text-pretty">
+                &#34;We rely almost exclusively on Taiwan Semiconductor Manufacturing Company Limited (TSMC) to manufacture our most advanced GPU architectures, including Blackwell and Hopper, and on specialized CoWoS-L advanced packaging capacity that remains supply-constrained. Any disruption in wafer fabrication, advanced packaging yields, or export licensing would materially and adversely affect our ability to fulfill $30.8 billion in outstanding supply commitments and meet customer delivery timelines.&#34;
+              </p>
+            </blockquote>
+
+            <!-- Following Context Paragraph -->
+            <p id="source-context-after" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate leading-relaxed text-pretty">
+              In addition, lead times for high-bandwidth memory (HBM3e) and substrate components require non-cancellable purchase commitments up to twelve months in advance of anticipated customer shipments.
+            </p>
+          </div>
+
+          <!-- Passage Verification Footer -->
+          <div class="flex items-center justify-between px-gutter-xs text-muted-slate">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate tabular-nums">SHA-256: 8f4c...91b2</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-muted-slate">Click any gold citation pill to inspect source</span>
+          </div>
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Interactive citation switching between Item 1A ¶14 and Item 7 ¶08
+      var citations = {
+        'item1a-p14': {
+          badge: '10-K · Item 1A: Risk Factors · Paragraph 14',
+          page: 'Page 24',
+          before: 'We do not manufacture the semiconductor wafers, substrates, or memory components used in our products. Our foundry partners and assembly and test subcontractors operate facilities concentrated in Taiwan and South Korea.',
+          cited: '"We rely almost exclusively on Taiwan Semiconductor Manufacturing Company Limited (TSMC) to manufacture our most advanced GPU architectures, including Blackwell and Hopper, and on specialized CoWoS-L advanced packaging capacity that remains supply-constrained. Any disruption in wafer fabrication, advanced packaging yields, or export licensing would materially and adversely affect our ability to fulfill $30.8 billion in outstanding supply commitments and meet customer delivery timelines."',
+          after: 'In addition, lead times for high-bandwidth memory (HBM3e) and substrate components require non-cancellable purchase commitments up to twelve months in advance of anticipated customer shipments.'
+        },
+        'item7-p08': {
+          badge: '10-K · Item 7: MD&A · Paragraph 08',
+          page: 'Page 47',
+          before: 'Data Center revenue grew 112% year-over-year, driven primarily by accelerated computing deployments among global cloud service providers and sovereign AI initiatives.',
+          cited: '"During fiscal 2026, two direct customers accounted for 14% and 12% of total consolidated revenue, respectively, and our top four cloud service provider customers collectively represented 46% of Data Center segment billings. A reduction, delay, or cancellation of capital expenditure plans by any of these key customers could result in significant quarterly revenue volatility."',
+          after: 'We continue to expand enterprise software and sovereign infrastructure partnerships to diversify end-market demand over the medium term.'
+        }
+      };
+
+      var pills = document.querySelectorAll('.citation-pill');
+      var badgeEl = document.getElementById('source-badge');
+      var pageEl = document.getElementById('source-page-num');
+      var beforeEl = document.getElementById('source-context-before');
+      var citedEl = document.getElementById('source-cited-text');
+      var afterEl = document.getElementById('source-context-after');
+
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var key = pill.getAttribute('data-citation');
+          var data = citations[key];
+          if (!data) return;
+
+          pills.forEach(function (p) {
+            p.classList.remove('border-warm-gold');
+            p.classList.add('border-hairline-border');
+          });
+          pill.classList.remove('border-hairline-border');
+          pill.classList.add('border-warm-gold');
+
+          if (badgeEl) badgeEl.textContent = data.badge;
+          if (pageEl) pageEl.textContent = data.page;
+          if (beforeEl) beforeEl.textContent = data.before;
+          if (citedEl) citedEl.textContent = data.cited;
+          if (afterEl) afterEl.textContent = data.after;
+        });
+      });
+
+      // Starter prompt chips populate input
+      var inputEl = document.getElementById('copilot-input');
+      var chips = document.querySelectorAll('.starter-chip');
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var prompt = chip.getAttribute('data-prompt');
+          if (inputEl && prompt) {
+            inputEl.value = prompt;
+            inputEl.focus();
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

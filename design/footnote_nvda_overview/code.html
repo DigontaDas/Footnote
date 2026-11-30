@@ -1,0 +1,665 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Footnote — NVIDIA Corporation (NVDA) Overview</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-obsidian': '#0A0B0E',
+        'on-deep-obsidian': '#F3F4F6',
+        'elevated-charcoal': '#12141A',
+        'on-elevated-charcoal': '#F3F4F6',
+        'surface-subtle': '#181B23',
+        'on-surface-subtle': '#F3F4F6',
+        'hairline-border': '#222631',
+        'crisp-off-white': '#F3F4F6',
+        'muted-slate': '#8B92A5',
+        'warm-gold': '#D4AF37',
+        'on-warm-gold': '#0A0B0E',
+        'gold-tint': '#241A00',
+        'emerald': '#10B981',
+        'emerald-tint': '#062E22',
+        'crimson': '#EF4444',
+        'crimson-tint': '#260909',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Crimson+Pro:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-deep-obsidian text-crisp-off-white font-body antialiased selection:bg-gold-tint selection:text-warm-gold">
+  <div class="min-h-[1024px] flex flex-col bg-deep-obsidian" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-deep-obsidian border-b border-hairline-border">
+      <div class="max-w-[1360px] mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Left: Minimalist Logo + Live Price Pill -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <a href="#overview" class="flex items-center gap-gutter-sm focus-visible:outline-none">
+            <span class="w-2 h-2 rounded-sm bg-warm-gold inline-block" aria-hidden="true"></span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-widest text-crisp-off-white uppercase">FOOTNOTE</span>
+          </a>
+
+          <div class="h-4 w-px bg-hairline-border" aria-hidden="true"></div>
+
+          <!-- Live Price Pill -->
+          <div class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-emerald-tint border border-hairline-border">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white font-semibold tabular-nums">NVDA</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white tabular-nums">$138.40</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-emerald tabular-nums">+2.4%</span>
+          </div>
+        </div>
+
+        <!-- Center: Command-style Ticker Search Bar -->
+        <div class="flex-1 max-w-md">
+          <label for="ticker-search" class="sr-only">Search ticker or company</label>
+          <div class="relative flex items-center bg-elevated-charcoal border border-hairline-border rounded px-gutter-md py-gutter-xs focus-within:border-warm-gold transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[16px] text-muted-slate mr-gutter-sm" aria-hidden="true">search</span>
+            <input id="ticker-search" type="text" placeholder="Search ticker or company..." class="w-full bg-transparent border-0 p-0 text-body-sm text-crisp-off-white placeholder:text-muted-slate focus:ring-0 font-body">
+            <kbd class="ml-gutter-sm px-1.5 py-0.5 rounded-sm bg-surface-subtle border border-hairline-border font-mono text-mono-sm text-muted-slate shrink-0">⌘K</kbd>
+          </div>
+        </div>
+
+        <!-- Right: 4 Clean Navigation Tabs -->
+        <nav aria-label="Primary terminal navigation" class="shrink-0 self-stretch flex items-stretch">
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex items-stretch">
+            <div role="tablist" aria-label="Terminal sections" class="flex items-stretch gap-gutter-lg">
+              <button role="tab" id="nav-overview" aria-selected="true" tabindex="0" class="inline-flex items-center border-b-2 border-warm-gold text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Overview</span>
+              </button>
+              <button role="tab" id="nav-copilot" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Filing Copilot</span>
+              </button>
+              <button role="tab" id="nav-peers" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Peer Compare</span>
+              </button>
+              <button role="tab" id="nav-dcf" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">DCF Lab</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 w-full max-w-[1360px] mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-section">
+
+      <!-- Hero Header -->
+      <section aria-labelledby="company-heading" class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-lg border-b border-hairline-border">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="company-heading" data-design-text-token="display-lg" class="font-display text-display-lg text-crisp-off-white text-balance">
+            NVIDIA Corporation
+          </h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate tracking-wide">
+            NASDAQ: NVDA · Semiconductors · Latest 10-K: Feb 2026
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-warm-gold bg-gold-tint text-warm-gold font-body text-label-lg hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-gold">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-lg">Interrogate 10-K</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- KPI Strip: 4 Sleek Horizontal Metric Cards -->
+      <section aria-label="Key financial metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+        <!-- Card 1: Market Cap -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-body text-label-md text-muted-slate uppercase tracking-wider">Market Cap</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate tabular-nums">24.6B shs</span>
+          </header>
+          <div>
+            <p data-design-text-token="mono-lg" class="font-mono text-mono-lg text-crisp-off-white tabular-nums">$3.4T</p>
+          </div>
+        </article>
+
+        <!-- Card 2: Revenue TTM -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-body text-label-md text-muted-slate uppercase tracking-wider">Revenue TTM</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-emerald tabular-nums">+94% YoY</span>
+          </header>
+          <div>
+            <p data-design-text-token="mono-lg" class="font-mono text-mono-lg text-crisp-off-white tabular-nums">$113.2B</p>
+          </div>
+        </article>
+
+        <!-- Card 3: Gross Margin -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-body text-label-md text-muted-slate uppercase tracking-wider">Gross Margin</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-emerald tabular-nums">+240 bps</span>
+          </header>
+          <div>
+            <p data-design-text-token="mono-lg" class="font-mono text-mono-lg text-crisp-off-white tabular-nums">75.2%</p>
+          </div>
+        </article>
+
+        <!-- Card 4: Free Cash Flow -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-body text-label-md text-muted-slate uppercase tracking-wider">Free Cash Flow</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate tabular-nums">51.6% FCF margin</span>
+          </header>
+          <div>
+            <p data-design-text-token="mono-lg" class="font-mono text-mono-lg text-crisp-off-white tabular-nums">$58.4B</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Main Grid: 65% Stock Price Area Chart / 35% Revenue vs Net Income Bar Chart -->
+      <section aria-label="Price performance and fundamental growth" class="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-gutter-md items-stretch">
+
+        <!-- Left (65%): 1-Year Stock Price Area Chart -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-crisp-off-white">Price Performance</h2>
+                <span id="price-period-badge" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-emerald tabular-nums">+68.4% (1Y)</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate">Adjusted closing share price · USD</p>
+            </div>
+
+            <!-- Timeframe Toggles -->
+            <div role="group" aria-label="Chart timeframe" class="inline-flex items-center p-gutter-xs bg-deep-obsidian border border-hairline-border rounded">
+              <button type="button" data-tf="1M" class="tf-btn px-gutter-sm py-1 rounded-sm font-mono text-mono-sm text-muted-slate hover:text-crisp-off-white transition-colors duration-state-change ease-state-change">1M</button>
+              <button type="button" data-tf="6M" class="tf-btn px-gutter-sm py-1 rounded-sm font-mono text-mono-sm text-muted-slate hover:text-crisp-off-white transition-colors duration-state-change ease-state-change">6M</button>
+              <button type="button" data-tf="1Y" class="tf-btn px-gutter-sm py-1 rounded-sm font-mono text-mono-sm bg-surface-subtle text-warm-gold border border-hairline-border transition-colors duration-state-change ease-state-change">1Y</button>
+              <button type="button" data-tf="5Y" class="tf-btn px-gutter-sm py-1 rounded-sm font-mono text-mono-sm text-muted-slate hover:text-crisp-off-white transition-colors duration-state-change ease-state-change">5Y</button>
+            </div>
+          </header>
+
+          <!-- SVG Area Chart -->
+          <div class="w-full pt-gutter-sm">
+            <svg id="price-chart-svg" viewBox="0 0 720 260" class="w-full h-auto overflow-visible" role="img" aria-label="NVIDIA 1-year stock price area chart">
+              <defs>
+                <linearGradient id="goldAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.16"></stop>
+                  <stop offset="100%" stop-color="#D4AF37" stop-opacity="0.00"></stop>
+                </linearGradient>
+              </defs>
+
+              <!-- Horizontal Hairline Grid -->
+              <g stroke="#222631" stroke-width="1">
+                <line x1="48" y1="20" x2="704" y2="20"></line>
+                <line x1="48" y1="75" x2="704" y2="75"></line>
+                <line x1="48" y1="130" x2="704" y2="130"></line>
+                <line x1="48" y1="185" x2="704" y2="185"></line>
+                <line x1="48" y1="230" x2="704" y2="230"></line>
+              </g>
+
+              <!-- Y-Axis Labels -->
+              <g fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="11" text-anchor="end">
+                <text id="y-lbl-4" x="40" y="24">$150</text>
+                <text id="y-lbl-3" x="40" y="79">$130</text>
+                <text id="y-lbl-2" x="40" y="134">$110</text>
+                <text id="y-lbl-1" x="40" y="189">$90</text>
+                <text id="y-lbl-0" x="40" y="234">$70</text>
+              </g>
+
+              <!-- Area & Gold Line -->
+              <path id="price-area-path" d="M 48 198 L 103 185 L 158 168 L 212 174 L 267 146 L 322 122 L 376 135 L 431 104 L 486 88 L 540 72 L 595 80 L 650 54 L 704 42 L 704 230 L 48 230 Z" fill="url(#goldAreaGrad)"></path>
+              <path id="price-line-path" d="M 48 198 L 103 185 L 158 168 L 212 174 L 267 146 L 322 122 L 376 135 L 431 104 L 486 88 L 540 72 L 595 80 L 650 54 L 704 42" fill="none" stroke="#D4AF37" stroke-width="1.75" stroke-linejoin="round"></path>
+
+              <!-- Terminal Point Marker -->
+              <circle id="price-end-dot" cx="704" cy="42" r="3.5" fill="#D4AF37"></circle>
+
+              <!-- X-Axis Labels -->
+              <g fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="11" text-anchor="middle">
+                <text id="x-lbl-0" x="64" y="250">Mar &#39;25</text>
+                <text id="x-lbl-1" x="212" y="250">Jun &#39;25</text>
+                <text id="x-lbl-2" x="376" y="250">Sep &#39;25</text>
+                <text id="x-lbl-3" x="540" y="250">Dec &#39;25</text>
+                <text id="x-lbl-4" x="690" y="250">Feb &#39;26</text>
+              </g>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Right (35%): 4-Year Revenue vs Net Income Bar Chart -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-crisp-off-white">Revenue vs. Net Income</h2>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate">$B</span>
+            </div>
+            <div class="flex items-center gap-gutter-md pt-gutter-xs">
+              <span class="inline-flex items-center gap-1.5 text-label-md text-muted-slate">
+                <span class="w-2.5 h-2.5 rounded-sm bg-warm-gold inline-block" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Revenue</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-label-md text-muted-slate">
+                <span class="w-2.5 h-2.5 rounded-sm bg-muted-slate inline-block" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Net Income</span>
+              </span>
+            </div>
+          </header>
+
+          <!-- SVG Grouped Bar Chart -->
+          <div class="w-full pt-gutter-sm">
+            <svg viewBox="0 0 380 260" class="w-full h-auto overflow-visible" role="img" aria-label="4-year Revenue vs Net Income bar chart">
+              <!-- Horizontal Hairline Grid -->
+              <g stroke="#222631" stroke-width="1">
+                <line x1="36" y1="20" x2="368" y2="20"></line>
+                <line x1="36" y1="72" x2="368" y2="72"></line>
+                <line x1="36" y1="125" x2="368" y2="125"></line>
+                <line x1="36" y1="178" x2="368" y2="178"></line>
+                <line x1="36" y1="230" x2="368" y2="230"></line>
+              </g>
+
+              <!-- Y-Axis Labels -->
+              <g fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="11" text-anchor="end">
+                <text x="28" y="24">120</text>
+                <text x="28" y="76">90</text>
+                <text x="28" y="129">60</text>
+                <text x="28" y="182">30</text>
+                <text x="28" y="234">0</text>
+              </g>
+
+              <!-- FY23: Rev $27.0B (h=47), NI $4.4B (h=8) -->
+              <g>
+                <rect x="58" y="183" width="22" height="47" rx="2" fill="#D4AF37"></rect>
+                <rect x="84" y="222" width="22" height="8" rx="2" fill="#8B92A5"></rect>
+                <text x="69" y="177" fill="#F3F4F6" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">27.0</text>
+                <text x="95" y="216" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">4.4</text>
+                <text x="82" y="250" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="11" text-anchor="middle">FY23</text>
+              </g>
+
+              <!-- FY24: Rev $60.9B (h=107), NI $29.8B (h=52) -->
+              <g>
+                <rect x="138" y="123" width="22" height="107" rx="2" fill="#D4AF37"></rect>
+                <rect x="164" y="178" width="22" height="52" rx="2" fill="#8B92A5"></rect>
+                <text x="149" y="117" fill="#F3F4F6" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">60.9</text>
+                <text x="175" y="172" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">29.8</text>
+                <text x="162" y="250" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="11" text-anchor="middle">FY24</text>
+              </g>
+
+              <!-- FY25: Rev $96.4B (h=169), NI $53.1B (h=93) -->
+              <g>
+                <rect x="218" y="61" width="22" height="169" rx="2" fill="#D4AF37"></rect>
+                <rect x="244" y="137" width="22" height="93" rx="2" fill="#8B92A5"></rect>
+                <text x="229" y="55" fill="#F3F4F6" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">96.4</text>
+                <text x="255" y="131" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">53.1</text>
+                <text x="242" y="250" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="11" text-anchor="middle">FY25</text>
+              </g>
+
+              <!-- TTM: Rev $113.2B (h=198), NI $62.9B (h=110) -->
+              <g>
+                <rect x="298" y="32" width="22" height="198" rx="2" fill="#D4AF37"></rect>
+                <rect x="324" y="120" width="22" height="110" rx="2" fill="#8B92A5"></rect>
+                <text x="309" y="26" fill="#F3F4F6" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">113.2</text>
+                <text x="335" y="114" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="10" text-anchor="middle">62.9</text>
+                <text x="322" y="250" fill="#8B92A5" font-family="Source Code Pro, monospace" font-size="11" text-anchor="middle">TTM</text>
+              </g>
+            </svg>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bottom Section: Financial Statements Table -->
+      <section aria-labelledby="statements-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <h2 id="statements-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-crisp-off-white">Financial Statements</h2>
+            <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold">10-K Verified</span>
+          </div>
+
+          <!-- Pill Toggles -->
+          <div role="tablist" aria-label="Financial statement type" class="inline-flex items-center p-gutter-xs bg-elevated-charcoal border border-hairline-border rounded">
+            <button role="tab" id="stmt-tab-income" aria-selected="true" aria-controls="stmt-panel-income" tabindex="0" class="stmt-tab px-gutter-md py-gutter-xs rounded-sm bg-surface-subtle text-warm-gold border border-hairline-border font-body text-label-md transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Income Statement</span>
+            </button>
+            <button role="tab" id="stmt-tab-balance" aria-selected="false" aria-controls="stmt-panel-balance" tabindex="-1" class="stmt-tab px-gutter-md py-gutter-xs rounded-sm text-muted-slate hover:text-crisp-off-white border border-transparent font-body text-label-md transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Balance Sheet</span>
+            </button>
+            <button role="tab" id="stmt-tab-cashflow" aria-selected="false" aria-controls="stmt-panel-cashflow" tabindex="-1" class="stmt-tab px-gutter-md py-gutter-xs rounded-sm text-muted-slate hover:text-crisp-off-white border border-transparent font-body text-label-md transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Cash Flow</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 1: Income Statement -->
+        <div role="tabpanel" id="stmt-panel-income" aria-labelledby="stmt-tab-income" tabindex="0" class="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-hairline-border bg-surface-subtle">
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-muted-slate uppercase tracking-wider font-body text-label-md">
+                    <span data-design-text-token="label-md">Income Statement ($ Millions, except per share)</span>
+                  </th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums">
+                    <span data-design-text-token="mono-sm">FY23</span>
+                  </th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums">
+                    <span data-design-text-token="mono-sm">FY24</span>
+                  </th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums">
+                    <span data-design-text-token="mono-sm">FY25</span>
+                  </th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-warm-gold uppercase tracking-wider font-mono text-mono-sm tabular-nums">
+                    <span data-design-text-token="mono-sm">TTM</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline-border">
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Total Revenue</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$26,974</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$60,922</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$96,410</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$113,210</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-muted-slate font-body text-body-md"><span data-design-text-token="body-md">Cost of Revenue</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$11,618</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$16,621</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$24,102</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$28,076</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Gross Profit</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$15,356</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$44,301</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$72,308</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$85,134</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-muted-slate font-body text-body-md"><span data-design-text-token="body-md">Research &amp; Development</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$7,339</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$8,675</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$11,420</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$12,840</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Operating Income</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$4,224</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$32,972</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$57,418</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$68,490</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Net Income</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$4,368</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$29,760</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$53,114</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-emerald font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$62,880</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-muted-slate font-body text-body-md"><span data-design-text-token="body-md">Diluted EPS</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$0.17</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$1.19</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$2.14</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$2.55</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel 2: Balance Sheet (hidden by default) -->
+        <div role="tabpanel" id="stmt-panel-balance" aria-labelledby="stmt-tab-balance" tabindex="0" hidden class="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-hairline-border bg-surface-subtle">
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-muted-slate uppercase tracking-wider font-body text-label-md">
+                    <span data-design-text-token="label-md">Balance Sheet ($ Millions)</span>
+                  </th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">FY23</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">FY24</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">FY25</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-warm-gold uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">TTM</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline-border">
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Cash &amp; Marketable Securities</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$13,296</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$25,984</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$38,490</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$43,210</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Total Assets</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$41,182</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$65,728</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$94,120</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$104,850</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-muted-slate font-body text-body-md"><span data-design-text-token="body-md">Total Debt</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$10,953</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$9,709</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$8,460</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$8,460</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Shareholders&#39; Equity</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$22,101</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$42,978</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$66,810</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-emerald font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$74,920</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel 3: Cash Flow (hidden by default) -->
+        <div role="tabpanel" id="stmt-panel-cashflow" aria-labelledby="stmt-tab-cashflow" tabindex="0" hidden class="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-hairline-border bg-surface-subtle">
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-muted-slate uppercase tracking-wider font-body text-label-md">
+                    <span data-design-text-token="label-md">Cash Flow Statement ($ Millions)</span>
+                  </th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">FY23</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">FY24</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">FY25</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-right text-warm-gold uppercase tracking-wider font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">TTM</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline-border">
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Operating Cash Flow</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$5,641</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$28,090</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$51,420</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$61,680</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-muted-slate font-body text-body-md"><span data-design-text-token="body-md">Capital Expenditures</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crimson font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">($1,833)</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crimson font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">($1,069)</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crimson font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">($2,810)</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crimson font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">($3,280)</span></td>
+                </tr>
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-sm px-gutter-lg text-crisp-off-white font-body text-body-md font-medium"><span data-design-text-token="body-md">Free Cash Flow</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$3,808</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$27,021</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-crisp-off-white font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$48,610</span></td>
+                  <td class="py-gutter-sm px-gutter-lg text-right text-emerald font-mono text-mono-md tabular-nums font-semibold"><span data-design-text-token="mono-md">$58,400</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Financial statement pill toggles
+      var stmtTabs = document.querySelectorAll('.stmt-tab');
+      var stmtPanels = {
+        'stmt-tab-income': document.getElementById('stmt-panel-income'),
+        'stmt-tab-balance': document.getElementById('stmt-panel-balance'),
+        'stmt-tab-cashflow': document.getElementById('stmt-panel-cashflow')
+      };
+
+      stmtTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          stmtTabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.setAttribute('tabindex', '-1');
+            t.classList.remove('bg-surface-subtle', 'text-warm-gold', 'border-hairline-border');
+            t.classList.add('text-muted-slate', 'border-transparent');
+          });
+          Object.keys(stmtPanels).forEach(function (key) {
+            if (stmtPanels[key]) stmtPanels[key].setAttribute('hidden', '');
+          });
+
+          tab.setAttribute('aria-selected', 'true');
+          tab.setAttribute('tabindex', '0');
+          tab.classList.remove('text-muted-slate', 'border-transparent');
+          tab.classList.add('bg-surface-subtle', 'text-warm-gold', 'border-hairline-border');
+          var targetPanel = stmtPanels[tab.id];
+          if (targetPanel) targetPanel.removeAttribute('hidden');
+        });
+      });
+
+      // Timeframe toggle for price chart
+      var tfData = {
+        '1M': {
+          badge: '+6.2% (1M)',
+          line: 'M 48 158 L 103 142 L 158 148 L 212 126 L 267 118 L 322 128 L 376 105 L 431 92 L 486 98 L 540 76 L 595 62 L 650 54 L 704 42',
+          y: ['$124', '$128', '$132', '$136', '$140'],
+          x: ['Jan 30', 'Feb 06', 'Feb 13', 'Feb 20', 'Feb 27']
+        },
+        '6M': {
+          badge: '+24.8% (6M)',
+          line: 'M 48 176 L 103 162 L 158 170 L 212 148 L 267 132 L 322 140 L 376 116 L 431 96 L 486 102 L 540 82 L 595 68 L 650 56 L 704 42',
+          y: ['$100', '$110', '$120', '$130', '$140'],
+          x: ['Sep \'25', 'Oct \'25', 'Nov \'25', 'Jan \'26', 'Feb \'26']
+        },
+        '1Y': {
+          badge: '+68.4% (1Y)',
+          line: 'M 48 198 L 103 185 L 158 168 L 212 174 L 267 146 L 322 122 L 376 135 L 431 104 L 486 88 L 540 72 L 595 80 L 650 54 L 704 42',
+          y: ['$70', '$90', '$110', '$130', '$150'],
+          x: ['Mar \'25', 'Jun \'25', 'Sep \'25', 'Dec \'25', 'Feb \'26']
+        },
+        '5Y': {
+          badge: '+940.2% (5Y)',
+          line: 'M 48 224 L 103 220 L 158 214 L 212 216 L 267 202 L 322 184 L 376 160 L 431 128 L 486 106 L 540 88 L 595 68 L 650 52 L 704 42',
+          y: ['$15', '$45', '$75', '$110', '$145'],
+          x: ['2022', '2023', '2024', '2025', '2026']
+        }
+      };
+
+      var tfBtns = document.querySelectorAll('.tf-btn');
+      var lineEl = document.getElementById('price-line-path');
+      var areaEl = document.getElementById('price-area-path');
+      var badgeEl = document.getElementById('price-period-badge');
+
+      tfBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tf = btn.getAttribute('data-tf');
+          var d = tfData[tf];
+          if (!d) return;
+
+          tfBtns.forEach(function (b) {
+            b.classList.remove('bg-surface-subtle', 'text-warm-gold', 'border', 'border-hairline-border');
+            b.classList.add('text-muted-slate');
+          });
+          btn.classList.remove('text-muted-slate');
+          btn.classList.add('bg-surface-subtle', 'text-warm-gold', 'border', 'border-hairline-border');
+
+          if (badgeEl) badgeEl.textContent = d.badge;
+          if (lineEl) lineEl.setAttribute('d', d.line);
+          if (areaEl) areaEl.setAttribute('d', d.line + ' L 704 230 L 48 230 Z');
+          d.y.forEach(function (val, idx) {
+            var el = document.getElementById('y-lbl-' + idx);
+            if (el) el.textContent = val;
+          });
+          d.x.forEach(function (val, idx) {
+            var el = document.getElementById('x-lbl-' + idx);
+            if (el) el.textContent = val;
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

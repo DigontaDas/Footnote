@@ -1,0 +1,482 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Footnote — Peer Compare (NVDA vs. AMD)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-obsidian': '#0A0B0E',
+        'on-deep-obsidian': '#F3F4F6',
+        'elevated-charcoal': '#12141A',
+        'on-elevated-charcoal': '#F3F4F6',
+        'surface-subtle': '#181B23',
+        'on-surface-subtle': '#F3F4F6',
+        'hairline-border': '#222631',
+        'crisp-off-white': '#F3F4F6',
+        'muted-slate': '#8B92A5',
+        'warm-gold': '#D4AF37',
+        'on-warm-gold': '#0A0B0E',
+        'gold-tint': '#241A00',
+        'emerald': '#10B981',
+        'emerald-tint': '#062E22',
+        'crimson': '#EF4444',
+        'crimson-tint': '#260909',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Crimson+Pro:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-deep-obsidian text-crisp-off-white font-body antialiased selection:bg-gold-tint selection:text-warm-gold">
+  <div class="min-h-[1024px] flex flex-col bg-deep-obsidian" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar (Exact Shell Parity) -->
+    <header class="sticky top-0 z-30 bg-deep-obsidian border-b border-hairline-border">
+      <div class="max-w-[1360px] mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Left: Minimalist Logo + Live Price Pill -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <a href="../nvda-overview/FootnoteNvdaOverview.html" class="flex items-center gap-gutter-sm focus-visible:outline-none">
+            <span class="w-2 h-2 rounded-sm bg-warm-gold inline-block" aria-hidden="true"></span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-widest text-crisp-off-white uppercase">FOOTNOTE</span>
+          </a>
+
+          <div class="h-4 w-px bg-hairline-border" aria-hidden="true"></div>
+
+          <!-- Live Price Pill -->
+          <div class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-emerald-tint border border-hairline-border">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white tabular-nums">NVDA</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-crisp-off-white tabular-nums">$138.40</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-emerald tabular-nums">+2.4%</span>
+          </div>
+        </div>
+
+        <!-- Center: Command-style Ticker Search Bar -->
+        <div class="flex-1 max-w-md">
+          <label for="ticker-search" class="sr-only">Search ticker or company</label>
+          <div class="relative flex items-center bg-elevated-charcoal border border-hairline-border rounded px-gutter-md py-gutter-xs focus-within:border-warm-gold transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[16px] text-muted-slate mr-gutter-sm" aria-hidden="true">search</span>
+            <input id="ticker-search" type="text" placeholder="Search ticker or company..." class="w-full bg-transparent border-0 p-0 text-body-sm text-crisp-off-white placeholder:text-muted-slate focus:ring-0 font-body">
+            <kbd class="ml-gutter-sm px-1.5 py-0.5 rounded-sm bg-surface-subtle border border-hairline-border font-mono text-mono-sm text-muted-slate shrink-0">⌘K</kbd>
+          </div>
+        </div>
+
+        <!-- Right: 4 Clean Navigation Tabs (Peer Compare Active) -->
+        <nav aria-label="Primary terminal navigation" class="shrink-0 self-stretch flex items-stretch">
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex items-stretch">
+            <div role="tablist" aria-label="Terminal sections" class="flex items-stretch gap-gutter-lg">
+              <button role="tab" id="nav-overview" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Overview</span>
+              </button>
+              <button role="tab" id="nav-copilot" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Filing Copilot</span>
+              </button>
+              <button role="tab" id="nav-peers" aria-selected="true" tabindex="0" class="inline-flex items-center border-b-2 border-warm-gold text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">Peer Compare</span>
+              </button>
+              <button role="tab" id="nav-dcf" aria-selected="false" tabindex="-1" class="inline-flex items-center border-b-2 border-transparent text-muted-slate hover:text-crisp-off-white font-body text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none">
+                <span data-design-text-token="label-lg">DCF Lab</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 w-full max-w-[1360px] mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-section">
+
+      <!-- Dual Ticker Header -->
+      <section aria-label="Selected peer comparison tickers" class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-gutter-md">
+        <!-- Left Ticker Selector Card -->
+        <div id="left-ticker-card" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-elevated-charcoal border border-warm-gold rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-warm-gold uppercase tracking-wider">Primary Subject</span>
+            <p id="left-ticker-name" data-design-text-token="headline-lg" class="font-display text-headline-lg text-crisp-off-white">NVDA · NVIDIA Corp ($138.40)</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span id="left-ticker-delta" data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded-sm bg-emerald-tint font-mono text-mono-sm text-emerald tabular-nums">+2.4%</span>
+            <span class="material-symbols-outlined text-[18px] text-muted-slate" aria-hidden="true">expand_more</span>
+          </div>
+        </div>
+
+        <!-- Subtle VS Divider + Swap Icon Button -->
+        <div class="flex md:flex-col items-center justify-center gap-gutter-xs px-gutter-sm">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate uppercase tracking-widest">VS</span>
+          <button id="swap-tickers-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Swap comparison tickers" class="inline-flex items-center justify-center w-8 h-8 rounded-sm border border-hairline-border bg-elevated-charcoal text-warm-gold hover:bg-surface-subtle hover:border-warm-gold transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warm-gold">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+          </button>
+        </div>
+
+        <!-- Right Ticker Selector Card -->
+        <div id="right-ticker-card" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-elevated-charcoal border border-hairline-border rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:border-warm-gold transition-colors duration-state-change ease-state-change">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-muted-slate uppercase tracking-wider">Benchmark Peer</span>
+            <p id="right-ticker-name" data-design-text-token="headline-lg" class="font-display text-headline-lg text-crisp-off-white">AMD · Advanced Micro Devices ($142.10)</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span id="right-ticker-delta" data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded-sm bg-crimson-tint font-mono text-mono-sm text-crimson tabular-nums">-0.8%</span>
+            <span class="material-symbols-outlined text-[18px] text-muted-slate" aria-hidden="true">expand_more</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top Section: Financial Comparison Table -->
+      <section aria-labelledby="comparison-table-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h1 id="comparison-table-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-crisp-off-white">Financial &amp; Valuation Comparison</h1>
+          <div class="flex items-center gap-gutter-md font-mono text-mono-sm text-muted-slate">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2 rounded-sm bg-warm-gold inline-block" aria-hidden="true"></span>
+              <span>Category Leader</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2 rounded-sm bg-muted-slate inline-block" aria-hidden="true"></span>
+              <span>Peer Benchmark</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-hairline-border bg-surface-subtle">
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-muted-slate uppercase tracking-wider font-body text-label-md w-1/4"><span data-design-text-token="label-md">Institutional Metric</span></th>
+                  <th scope="col" id="col-left-header" class="py-gutter-sm px-gutter-lg text-right text-warm-gold uppercase tracking-wider font-mono text-mono-sm tabular-nums w-1/4"><span data-design-text-token="mono-sm">NVDA</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-lg text-center text-muted-slate uppercase tracking-wider font-body text-label-md w-1/4"><span data-design-text-token="label-md">Relative Spread</span></th>
+                  <th scope="col" id="col-right-header" class="py-gutter-sm px-gutter-lg text-right text-muted-slate uppercase tracking-wider font-mono text-mono-sm tabular-nums w-1/4"><span data-design-text-token="mono-sm">AMD</span></th>
+                </tr>
+              </thead>
+              <tbody id="compare-tbody" class="divide-y divide-hairline-border">
+                <!-- Market Cap -->
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-md px-gutter-lg text-crisp-off-white font-body text-body-md"><span data-design-text-token="body-md">Market Cap</span></td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-warm-gold font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$3.40T</span></td>
+                  <td class="py-gutter-md px-gutter-lg">
+                    <div class="grid grid-cols-2 gap-1.5 items-center">
+                      <div class="flex justify-end bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-warm-gold h-full w-full rounded-sm"></div>
+                      </div>
+                      <div class="flex justify-start bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-muted-slate h-full w-2 rounded-sm"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">$230.4B</span></td>
+                </tr>
+
+                <!-- YoY Revenue Growth -->
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-md px-gutter-lg text-crisp-off-white font-body text-body-md"><span data-design-text-token="body-md">YoY Revenue Growth</span></td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-emerald font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">+94.0%</span></td>
+                  <td class="py-gutter-md px-gutter-lg">
+                    <div class="grid grid-cols-2 gap-1.5 items-center">
+                      <div class="flex justify-end bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-warm-gold h-full w-11/12 rounded-sm"></div>
+                      </div>
+                      <div class="flex justify-start bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-muted-slate h-full w-1/5 rounded-sm"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-emerald font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">+18.2%</span></td>
+                </tr>
+
+                <!-- Gross Margin -->
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-md px-gutter-lg text-crisp-off-white font-body text-body-md"><span data-design-text-token="body-md">Gross Margin (TTM)</span></td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-warm-gold font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">75.2%</span></td>
+                  <td class="py-gutter-md px-gutter-lg">
+                    <div class="grid grid-cols-2 gap-1.5 items-center">
+                      <div class="flex justify-end bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-warm-gold h-full w-3/4 rounded-sm"></div>
+                      </div>
+                      <div class="flex justify-start bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-muted-slate h-full w-1/2 rounded-sm"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">49.1%</span></td>
+                </tr>
+
+                <!-- Operating Margin -->
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-md px-gutter-lg text-crisp-off-white font-body text-body-md"><span data-design-text-token="body-md">Operating Margin (TTM)</span></td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-warm-gold font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">60.5%</span></td>
+                  <td class="py-gutter-md px-gutter-lg">
+                    <div class="grid grid-cols-2 gap-1.5 items-center">
+                      <div class="flex justify-end bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-warm-gold h-full w-3/5 rounded-sm"></div>
+                      </div>
+                      <div class="flex justify-start bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-muted-slate h-full w-1/5 rounded-sm"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">19.4%</span></td>
+                </tr>
+
+                <!-- FCF Margin -->
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-md px-gutter-lg text-crisp-off-white font-body text-body-md"><span data-design-text-token="body-md">Free Cash Flow Margin</span></td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-warm-gold font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">51.6%</span></td>
+                  <td class="py-gutter-md px-gutter-lg">
+                    <div class="grid grid-cols-2 gap-1.5 items-center">
+                      <div class="flex justify-end bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-warm-gold h-full w-1/2 rounded-sm"></div>
+                      </div>
+                      <div class="flex justify-start bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-muted-slate h-full w-1/6 rounded-sm"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">14.8%</span></td>
+                </tr>
+
+                <!-- P/E Ratio -->
+                <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <td class="py-gutter-md px-gutter-lg text-crisp-off-white font-body text-body-md"><span data-design-text-token="body-md">P/E Ratio (TTM)</span></td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-muted-slate font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">54.3x</span></td>
+                  <td class="py-gutter-md px-gutter-lg">
+                    <div class="grid grid-cols-2 gap-1.5 items-center">
+                      <div class="flex justify-end bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-muted-slate h-full w-3/4 rounded-sm"></div>
+                      </div>
+                      <div class="flex justify-start bg-deep-obsidian h-2 rounded-sm overflow-hidden">
+                        <div class="bg-warm-gold h-full w-3/5 rounded-sm"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-lg text-right text-warm-gold font-mono text-mono-md tabular-nums"><span data-design-text-token="mono-md">42.8x</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Section: 10-K Risk Factor Diff -->
+      <section aria-labelledby="risk-diff-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 id="risk-diff-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-crisp-off-white">Key Strategic &amp; Risk Differences (Item 1A)</h2>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-slate">FY2026 Form 10-K Comparative Diff</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- Left Editorial Card: NVDA -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between border-b border-hairline-border pb-gutter-sm">
+                <div>
+                  <h3 data-design-text-token="headline-lg" class="font-display text-headline-lg text-crisp-off-white">NVIDIA Corporation</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate">NASDAQ: NVDA · Form 10-K (Feb 2026)</p>
+                </div>
+                <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold">Item 1A</span>
+              </header>
+
+              <ul class="flex flex-col gap-gutter-md">
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">CoWoS-L &amp; HBM3e Supply Commitments</span>
+                    <button type="button" class="cite-btn px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">[NVDA 10-K · ¶12]</button>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate text-pretty">
+                    Non-cancellable foundry and memory purchase obligations rose to $30.8B, tying gross margins directly to TSMC Taiwan advanced packaging yields.
+                  </p>
+                </li>
+
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">Top-Four Hyperscaler Concentration</span>
+                    <button type="button" class="cite-btn px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">[NVDA 10-K · ¶14]</button>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate text-pretty">
+                    Four cloud service providers represent 46% of Data Center billings, amplifying exposure to internal custom ASIC silicon programs.
+                  </p>
+                </li>
+
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">Annual Architecture Cadence Execution</span>
+                    <button type="button" class="cite-btn px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">[NVDA 10-K · ¶21]</button>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate text-pretty">
+                    Compressing data center GPU product cycles to 12 months elevates inventory obsolescence risk during Hopper-to-Blackwell transitions.
+                  </p>
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Right Editorial Card: AMD -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-elevated-charcoal border border-hairline-border rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between border-b border-hairline-border pb-gutter-sm">
+                <div>
+                  <h3 data-design-text-token="headline-lg" class="font-display text-headline-lg text-crisp-off-white">Advanced Micro Devices</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate">NASDAQ: AMD · Form 10-K (Feb 2026)</p>
+                </div>
+                <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold">Item 1A</span>
+              </header>
+
+              <ul class="flex flex-col gap-gutter-md">
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">ROCm Software Ecosystem Adoption</span>
+                    <button type="button" class="cite-btn px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">[AMD 10-K · ¶19]</button>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate text-pretty">
+                    MI300/MI350 accelerator share gains depend on enterprise developer migration away from entrenched CUDA software tooling.
+                  </p>
+                </li>
+
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">Client &amp; Embedded Cyclical Drag</span>
+                    <button type="button" class="cite-btn px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">[AMD 10-K · ¶23]</button>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate text-pretty">
+                    Higher revenue mix in PC client CPUs and FPGA embedded markets creates blended margin dilution relative to pure-play AI infrastructure.
+                  </p>
+                </li>
+
+                <li class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg text-crisp-off-white">Wafer Allocation Priority at TSMC</span>
+                    <button type="button" class="cite-btn px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-state-change ease-state-change">[AMD 10-K · ¶27]</button>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-slate text-pretty">
+                    Competition for leading-edge N3/N2 wafer starts and CoWoS capacity against larger-scale fabless peers may cap peak quarterly shipments.
+                  </p>
+                </li>
+              </ul>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Interactive Swap button between Left & Right Tickers
+      var swapped = false;
+      var swapBtn = document.getElementById('swap-tickers-btn');
+      var leftName = document.getElementById('left-ticker-name');
+      var rightName = document.getElementById('right-ticker-name');
+      var leftDelta = document.getElementById('left-ticker-delta');
+      var rightDelta = document.getElementById('right-ticker-delta');
+      var colLeft = document.getElementById('col-left-header');
+      var colRight = document.getElementById('col-right-header');
+
+      if (swapBtn) {
+        swapBtn.addEventListener('click', function () {
+          swapped = !swapped;
+          var tmpName = leftName.textContent;
+          leftName.textContent = rightName.textContent;
+          rightName.textContent = tmpName;
+
+          var tmpDelta = leftDelta.textContent;
+          var tmpDeltaClass = leftDelta.className;
+          leftDelta.textContent = rightDelta.textContent;
+          leftDelta.className = rightDelta.className;
+          rightDelta.textContent = tmpDelta;
+          rightDelta.className = tmpDeltaClass;
+
+          var tmpCol = colLeft.textContent;
+          colLeft.textContent = colRight.textContent;
+          colRight.textContent = tmpCol;
+        });
+      }
+
+      // Citation pill active toggle
+      var citeBtns = document.querySelectorAll('.cite-btn');
+      citeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          citeBtns.forEach(function (b) {
+            b.classList.remove('bg-warm-gold', 'text-on-warm-gold', 'border-warm-gold');
+            b.classList.add('bg-gold-tint', 'text-warm-gold', 'border-hairline-border');
+          });
+          btn.classList.remove('bg-gold-tint', 'text-warm-gold', 'border-hairline-border');
+          btn.classList.add('bg-warm-gold', 'text-on-warm-gold', 'border-warm-gold');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
