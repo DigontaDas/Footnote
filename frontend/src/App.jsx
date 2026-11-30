@@ -8,13 +8,13 @@ import {
   ingestCompanyFiling,
 } from './lib/api';
 import { readInitialUrlState, syncSeoAndUrl } from './lib/seo';
+import { useTheme } from './lib/theme';
 import TopCommandBar from './components/TopCommandBar';
 import LandingHero from './components/LandingHero';
 import Footer3D from './components/Footer3D';
 import AuthModal from './components/AuthModal';
 import UserGuideModal from './components/UserGuideModal';
 
-/* Route/Tab Code-Splitting for Blazing-Fast Initial Page Load */
 const OverviewTab = lazy(() => import('./components/OverviewTab'));
 const FilingCopilotTab = lazy(() => import('./components/FilingCopilotTab'));
 const PeerCompareTab = lazy(() => import('./components/PeerCompareTab'));
@@ -23,15 +23,17 @@ const AdminTab = lazy(() => import('./components/AdminTab'));
 
 function TabLoadingFallback() {
   return (
-    <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl space-y-4">
-      <div className="h-24 rounded glass-card skeleton-shimmer" />
-      <div className="h-72 rounded glass-card skeleton-shimmer" />
+    <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-4">
+      <div className="h-24 rounded-lg fn-surface skeleton-shimmer" />
+      <div className="h-72 rounded-lg fn-surface skeleton-shimmer" />
     </div>
   );
 }
 
 export default function App() {
   const initialUrl = useRef(readInitialUrlState());
+  const { theme, toggleTheme } = useTheme();
+
   const [activeTicker, setActiveTicker] = useState(null);
   const [activeTab, setActiveTab] = useState(initialUrl.current.tab || 'overview');
   const [overview, setOverview] = useState(null);
@@ -103,7 +105,6 @@ export default function App() {
           triggerBackgroundIngest(data.ticker);
         }
 
-        // Background prefetch default Peer Compare pair so switching to Peer Compare is 0ms instant
         const defaultPeer = getSmartDefaultPeer(data.ticker);
         setTimeout(() => {
           fetchPeerComparison(data.ticker, defaultPeer).catch(() => {});
@@ -122,19 +123,16 @@ export default function App() {
     [activeTicker, triggerBackgroundIngest]
   );
 
-  // Hydrate initial deep-link URL (?ticker=NVDA&tab=dcf) for SEO & bookmarking
   useEffect(() => {
     if (initialUrl.current.ticker) {
       handleSelectTicker(initialUrl.current.ticker);
     }
   }, [handleSelectTicker]);
 
-  // Synchronize dynamic SEO meta tags, Schema.org JSON-LD & shareable URL
   useEffect(() => {
     syncSeoAndUrl({ activeTicker, overview, activeTab });
   }, [activeTicker, overview, activeTab]);
 
-  // Visibility-aware 15-second live quote auto-updater
   useEffect(() => {
     if (!activeTicker || !autoSyncEnabled) return undefined;
 
@@ -160,7 +158,7 @@ export default function App() {
           };
         });
       } catch {
-        // Silently ignore transient background tick failures
+        // Ignore transient quote tick errors
       }
     };
 
@@ -196,7 +194,7 @@ export default function App() {
   const showLanding = !activeTicker && activeTab !== 'admin';
 
   return (
-    <div className="obsidian-textured-bg min-h-screen flex flex-col text-crisp-off-white">
+    <div className="fn-canvas min-h-screen flex flex-col text-[var(--text-primary)]">
       <TopCommandBar
         activeTicker={activeTicker}
         overview={overview}
@@ -208,19 +206,28 @@ export default function App() {
         authUser={authUser}
         onOpenAuth={() => setAuthModalOpen(true)}
         onOpenGuide={() => setGuideModalOpen(true)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         autoSyncEnabled={autoSyncEnabled}
         onToggleAutoSync={() => setAutoSyncEnabled((v) => !v)}
         priceFlashDirection={priceFlashDirection}
       />
 
       {workspaceError && activeTicker && (
-        <div className="relative z-10 w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl pt-gutter-md">
-          <div className="flex items-center justify-between rounded-[6px] border border-crimson bg-crimson-tint/90 px-gutter-lg py-gutter-sm font-body text-body-sm text-crimson">
+        <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 pt-4">
+          <div
+            className="flex items-center justify-between rounded-[6px] px-4 py-2.5 text-[13px]"
+            style={{
+              backgroundColor: 'var(--neg-soft)',
+              border: '1px solid var(--neg-border)',
+              color: 'var(--neg)',
+            }}
+          >
             <span>{workspaceError}</span>
             <button
               type="button"
               onClick={() => setWorkspaceError('')}
-              className="font-mono text-mono-sm underline cursor-pointer"
+              className="font-mono-num text-[12px] underline cursor-pointer ml-4"
             >
               Dismiss
             </button>
@@ -254,6 +261,7 @@ export default function App() {
               loading={loadingOverview}
               ingestState={ingestState}
               onNavigateTab={setActiveTab}
+              theme={theme}
             />
           )}
 
@@ -279,6 +287,8 @@ export default function App() {
         onSelectTicker={handleSelectTicker}
         onNavigateTab={setActiveTab}
         onOpenGuide={() => setGuideModalOpen(true)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <AuthModal

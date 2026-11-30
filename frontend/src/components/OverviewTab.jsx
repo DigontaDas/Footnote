@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { ArrowUpRight, FileText } from 'lucide-react';
 import {
   Area,
   Bar,
@@ -21,18 +22,18 @@ import ScrollReveal from './ScrollReveal';
 
 function OverviewSkeleton() {
   return (
-    <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-section">
-      <div className="h-20 rounded glass-card skeleton-shimmer" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+    <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
+      <div className="h-20 rounded-lg fn-surface skeleton-shimmer" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-28 rounded glass-card skeleton-shimmer" />
+          <div key={i} className="h-28 rounded-lg fn-surface skeleton-shimmer" />
         ))}
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-gutter-md">
-        <div className="h-84 rounded glass-card skeleton-shimmer" />
-        <div className="h-84 rounded glass-card skeleton-shimmer" />
+      <div className="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-4">
+        <div className="h-80 rounded-lg fn-surface skeleton-shimmer" />
+        <div className="h-80 rounded-lg fn-surface skeleton-shimmer" />
       </div>
-      <div className="h-72 rounded glass-card skeleton-shimmer" />
+      <div className="h-64 rounded-lg fn-surface skeleton-shimmer" />
     </div>
   );
 }
@@ -46,27 +47,26 @@ function PriceVolumeTooltip({ active, payload, label, baseClose }) {
   const pctVsStart = baseClose ? ((closeVal - baseClose) / baseClose) * 100 : 0;
 
   return (
-    <div className="glass-card rounded-[6px] border border-warm-gold/55 px-3.5 py-2.5 shadow-2xl min-w-[175px]">
-      <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-1">
-        <span className="font-mono text-[11px] text-muted-slate tabular-nums">{label}</span>
+    <div className="fn-surface px-3.5 py-2.5 min-w-[175px]" style={{ boxShadow: 'var(--shadow-pop)' }}>
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-1.5">
+        <span className="font-mono-num text-[11.5px] text-[var(--text-muted)]">{label}</span>
         <span
-          className={`font-mono text-[11px] font-semibold tabular-nums ${
-            pctVsStart >= 0 ? 'text-emerald' : 'text-crimson'
-          }`}
+          className="font-mono-num text-[11.5px] font-medium"
+          style={{ color: pctVsStart >= 0 ? 'var(--pos)' : 'var(--neg)' }}
         >
           {formatPercent(pctVsStart, true, 1)}
         </span>
       </div>
       <div className="mt-1.5 flex items-baseline justify-between gap-4">
-        <span className="font-body text-label-sm text-muted-slate uppercase">Close</span>
-        <span className="font-mono text-mono-md text-crisp-off-white font-semibold tabular-nums">
+        <span className="text-[11.5px] text-[var(--text-secondary)]">Close</span>
+        <span className="font-mono-num text-[13px] font-semibold text-[var(--text-primary)]">
           {formatPrice(closeVal)}
         </span>
       </div>
       {volMillions && (
         <div className="mt-0.5 flex items-baseline justify-between gap-4">
-          <span className="font-body text-label-sm text-muted-slate uppercase">Volume</span>
-          <span className="font-mono text-mono-sm text-warm-gold tabular-nums">{volMillions}M</span>
+          <span className="text-[11.5px] text-[var(--text-secondary)]">Volume</span>
+          <span className="font-mono-num text-[12px] text-[var(--text-secondary)]">{volMillions}M</span>
         </div>
       )}
     </div>
@@ -80,24 +80,27 @@ function RevenueNetIncomeTooltip({ active, payload, label }) {
   const netMargin = rev > 0 ? ((ni / rev) * 100).toFixed(1) : null;
 
   return (
-    <div className="glass-card rounded-[6px] border border-warm-gold/55 px-3.5 py-2.5 shadow-2xl min-w-[180px]">
-      <div className="mb-1.5 flex items-center justify-between border-b border-white/10 pb-1">
-        <span className="font-mono text-mono-sm text-warm-gold font-semibold tabular-nums">
+    <div className="fn-surface px-3.5 py-2.5 min-w-[180px]" style={{ boxShadow: 'var(--shadow-pop)' }}>
+      <div className="mb-1.5 flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
+        <span className="font-mono-num text-[12px] font-semibold text-[var(--text-primary)]">
           {label}
         </span>
         {netMargin && (
-          <span className="font-mono text-[11px] text-emerald tabular-nums">
-            {netMargin}% Net Margin
+          <span
+            className="font-mono-num text-[11px]"
+            style={{ color: Number(netMargin) >= 0 ? 'var(--pos)' : 'var(--neg)' }}
+          >
+            {netMargin}% net margin
           </span>
         )}
       </div>
       {payload.map((entry) => (
         <div
           key={entry.dataKey}
-          className="flex items-center justify-between gap-4 py-0.5 font-mono text-mono-sm tabular-nums"
+          className="flex items-center justify-between gap-4 py-0.5 font-mono-num text-[12px]"
         >
-          <span className="text-muted-slate">{entry.name}:</span>
-          <span className="text-crisp-off-white font-semibold">
+          <span className="text-[var(--text-secondary)]">{entry.name}</span>
+          <span className="text-[var(--text-primary)] font-semibold">
             ${Number(entry.value).toFixed(1)}B
           </span>
         </div>
@@ -119,9 +122,52 @@ function formatMillions(val, isNegativeOutflow = false) {
   return formatted;
 }
 
-export default function OverviewTab({ overview, loading, ingestState, onNavigateTab }) {
+export default function OverviewTab({
+  overview,
+  loading,
+  ingestState,
+  onNavigateTab,
+  theme = 'dark',
+}) {
   const [timeframe, setTimeframe] = useState('1Y');
   const [stmtTab, setStmtTab] = useState('income');
+
+  const isLight = theme === 'light';
+  const chartColors = useMemo(
+    () =>
+      isLight
+        ? {
+            grid: '#ECECE8',
+            axis: '#6B7280',
+            axisLine: '#E4E4E0',
+            line: '#181A20',
+            areaTop: 'rgba(24, 26, 32, 0.11)',
+            areaBottom: 'rgba(24, 26, 32, 0.0)',
+            meanRef: '#9CA3AF',
+            volume: 'rgba(24, 26, 32, 0.08)',
+            barPrimary: '#181A20',
+            barSecondary: '#9CA3AF',
+            labelPrimary: '#111317',
+            labelSecondary: '#555B66',
+            dotBg: '#FFFFFF',
+          }
+        : {
+            grid: '#1D2028',
+            axis: '#7D8392',
+            axisLine: '#21242C',
+            line: '#E2E4E9',
+            areaTop: 'rgba(226, 228, 233, 0.15)',
+            areaBottom: 'rgba(226, 228, 233, 0.0)',
+            meanRef: '#5E6472',
+            volume: 'rgba(255, 255, 255, 0.07)',
+            barPrimary: '#D4D7DF',
+            barSecondary: '#4B5263',
+            labelPrimary: '#EDEDEF',
+            labelSecondary: '#9CA3AF',
+            dotBg: '#121418',
+          },
+    [isLight]
+  );
 
   const activePriceSeries = useMemo(() => {
     if (!overview) return [];
@@ -172,13 +218,13 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
     const prevGm = displayYears[displayYears.length - 2]?.gross_margin_pct;
     if (currGm != null && prevGm != null) {
       const bps = Math.round((currGm - prevGm) * 100);
-      gmBpsBadge = `${bps >= 0 ? '+' : ''}${bps} bps`;
+      gmBpsBadge = `${bps >= 0 ? '+' : ''}${bps} bps YoY`;
     }
   }
 
   const filingDateLabel = ingestState?.filingDate
-    ? ingestState.filingDate.slice(0, 7)
-    : overview.rag_status?.filing_date?.slice(0, 7) || 'SEC EDGAR';
+    ? ingestState.filingDate.slice(0, 10)
+    : overview.rag_status?.filing_date?.slice(0, 10) || 'SEC EDGAR';
 
   const statementConfigs = {
     income: {
@@ -187,7 +233,7 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
         { label: 'Total Revenue', key: 'revenue', emphasis: true },
         { label: 'Gross Profit', key: 'gross_profit', emphasis: true },
         { label: 'Operating Income', key: 'operating_income', emphasis: true },
-        { label: 'Net Income', key: 'net_income', emphasis: true, emeraldLast: true },
+        { label: 'Net Income', key: 'net_income', emphasis: true, positiveHighlight: true },
       ],
     },
     balance: {
@@ -196,7 +242,7 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
         { label: 'Cash & Marketable Securities', key: 'cash_and_equivalents', emphasis: true },
         { label: 'Total Assets', key: 'total_assets', emphasis: true },
         { label: 'Total Debt', key: 'total_debt', emphasis: false },
-        { label: "Shareholders' Equity", key: 'stockholders_equity', emphasis: true, emeraldLast: true },
+        { label: "Shareholders' Equity", key: 'stockholders_equity', emphasis: true, positiveHighlight: true },
       ],
     },
     cashflow: {
@@ -204,8 +250,8 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
       rows: [
         { label: 'Operating Cash Flow', key: 'operating_cash_flow', emphasis: true },
         { label: 'Depreciation & Amortization', key: 'depreciation_amortization', emphasis: false },
-        { label: 'Capital Expenditures', key: 'capex', emphasis: false, crimsonOutflow: true },
-        { label: 'Free Cash Flow', key: 'free_cash_flow', emphasis: true, emeraldLast: true },
+        { label: 'Capital Expenditures', key: 'capex', emphasis: false, negativeOutflow: true },
+        { label: 'Free Cash Flow', key: 'free_cash_flow', emphasis: true, positiveHighlight: true },
       ],
     },
   };
@@ -213,170 +259,169 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
   const activeStmt = statementConfigs[stmtTab];
 
   return (
-    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-section">
-      {/* Hero Header */}
+    <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-7">
+      {/* Company Header */}
       <ScrollReveal>
         <section
           aria-labelledby="company-heading"
-          className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-lg border-b border-white/10"
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]"
         >
-          <div className="flex flex-col gap-gutter-xs">
-            <h1 id="company-heading" className="font-display text-display-lg text-crisp-off-white">
-              {overview.company_name}
-            </h1>
-            <p className="font-body text-body-sm text-muted-slate tracking-wide">
-              {overview.exchange}: {overview.ticker} · {overview.industry || overview.sector} ·
-              Latest 10-K: {filingDateLabel} · P/E{' '}
-              {overview.pe_ratio ? `${overview.pe_ratio}x` : '—'} · EV/EBITDA{' '}
-              {overview.ev_ebitda ? `${overview.ev_ebitda}x` : '—'}
+          <div>
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h1
+                id="company-heading"
+                className="font-editorial text-[28px] sm:text-[34px] leading-tight font-normal text-[var(--text-primary)]"
+              >
+                {overview.company_name}
+              </h1>
+              <span className="font-mono-num text-[13px] text-[var(--text-muted)]">
+                {overview.exchange}: {overview.ticker}
+              </span>
+            </div>
+            <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
+              {overview.industry || overview.sector} · Form 10-K ({filingDateLabel}) · P/E{' '}
+              <span className="font-mono-num text-[var(--text-primary)]">
+                {overview.pe_ratio ? `${overview.pe_ratio}x` : '—'}
+              </span>{' '}
+              · EV/EBITDA{' '}
+              <span className="font-mono-num text-[var(--text-primary)]">
+                {overview.ev_ebitda ? `${overview.ev_ebitda}x` : '—'}
+              </span>
             </p>
           </div>
 
-          <div className="flex items-center gap-gutter-sm shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onNavigateTab('copilot')}
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-[6px] border border-warm-gold bg-gold-tint/90 text-warm-gold font-body text-label-lg hover:bg-warm-gold hover:text-on-warm-gold shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_20px_rgba(212,175,55,0.16)] transition-all duration-150 cursor-pointer"
+              className="fn-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                auto_awesome
-              </span>
-              <span>Interrogate 10-K</span>
+              <FileText className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>Open 10-K Q&amp;A</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-80" strokeWidth={1.6} />
             </button>
           </div>
         </section>
       </ScrollReveal>
 
-      {/* KPI Strip: 4 Specular Glass Metric Cards */}
+      {/* 4-Card KPI Strip */}
       <section
         aria-label="Key financial metrics"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
       >
         <ScrollReveal delay={0} className="h-full">
-          <article className="glass-card glass-card-interactive h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-sm">
-            <header className="flex items-center justify-between gap-gutter-sm">
-              <h2 className="font-body text-label-md text-muted-slate uppercase tracking-wider">
-                Market Cap
-              </h2>
-              <span className="font-mono text-mono-sm text-muted-slate tabular-nums">
+          <article className="fn-surface fn-surface-interactive h-full p-5 flex flex-col justify-between gap-3">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="text-[12px] font-medium text-[var(--text-secondary)]">Market Cap</h2>
+              <span className="font-mono-num text-[11.5px] text-[var(--text-muted)]">
                 {overview.shares_outstanding
-                  ? `${(overview.shares_outstanding / 1e9).toFixed(1)}B shs`
+                  ? `${(overview.shares_outstanding / 1e9).toFixed(2)}B shs`
                   : '—'}
               </span>
             </header>
-            <div>
-              <p className="font-mono text-mono-lg text-crisp-off-white tabular-nums">
-                {formatCompactCurrency(overview.market_cap, 2)}
-              </p>
-            </div>
+            <p className="font-mono-num text-[24px] font-medium tracking-tight text-[var(--text-primary)]">
+              {formatCompactCurrency(overview.market_cap, 2)}
+            </p>
           </article>
         </ScrollReveal>
 
-        <ScrollReveal delay={60} className="h-full">
-          <article className="glass-card glass-card-interactive h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-sm">
-            <header className="flex items-center justify-between gap-gutter-sm">
-              <h2 className="font-body text-label-md text-muted-slate uppercase tracking-wider">
-                Revenue TTM
-              </h2>
+        <ScrollReveal delay={40} className="h-full">
+          <article className="fn-surface fn-surface-interactive h-full p-5 flex flex-col justify-between gap-3">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="text-[12px] font-medium text-[var(--text-secondary)]">Revenue (TTM)</h2>
               <span
-                className={`font-mono text-mono-sm tabular-nums ${
-                  (overview.yoy_revenue_growth_pct ?? 0) >= 0 ? 'text-emerald' : 'text-crimson'
-                }`}
+                className="font-mono-num text-[11.5px] font-medium"
+                style={{
+                  color: (overview.yoy_revenue_growth_pct ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)',
+                }}
               >
                 {overview.yoy_revenue_growth_pct != null
                   ? `${formatPercent(overview.yoy_revenue_growth_pct, true, 1)} YoY`
                   : 'TTM'}
               </span>
             </header>
-            <div>
-              <p className="font-mono text-mono-lg text-crisp-off-white tabular-nums">
-                {formatCompactCurrency(overview.revenue_ttm, 1)}
-              </p>
-            </div>
+            <p className="font-mono-num text-[24px] font-medium tracking-tight text-[var(--text-primary)]">
+              {formatCompactCurrency(overview.revenue_ttm, 1)}
+            </p>
           </article>
         </ScrollReveal>
 
-        <ScrollReveal delay={120} className="h-full">
-          <article className="glass-card glass-card-interactive h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-sm">
-            <header className="flex items-center justify-between gap-gutter-sm">
-              <h2 className="font-body text-label-md text-muted-slate uppercase tracking-wider">
-                Gross Margin
-              </h2>
+        <ScrollReveal delay={80} className="h-full">
+          <article className="fn-surface fn-surface-interactive h-full p-5 flex flex-col justify-between gap-3">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="text-[12px] font-medium text-[var(--text-secondary)]">Gross Margin</h2>
               <span
-                className={`font-mono text-mono-sm tabular-nums ${
-                  gmBpsBadge.startsWith('-') ? 'text-crimson' : 'text-emerald'
-                }`}
+                className="font-mono-num text-[11.5px] font-medium"
+                style={{
+                  color: gmBpsBadge.startsWith('-') ? 'var(--neg)' : 'var(--pos)',
+                }}
               >
                 {gmBpsBadge}
               </span>
             </header>
-            <div>
-              <p className="font-mono text-mono-lg text-crisp-off-white tabular-nums">
-                {formatPercent(overview.gross_margin_pct, false, 1)}
-              </p>
-            </div>
+            <p className="font-mono-num text-[24px] font-medium tracking-tight text-[var(--text-primary)]">
+              {formatPercent(overview.gross_margin_pct, false, 1)}
+            </p>
           </article>
         </ScrollReveal>
 
-        <ScrollReveal delay={180} className="h-full">
-          <article className="glass-card glass-card-interactive h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-sm">
-            <header className="flex items-center justify-between gap-gutter-sm">
-              <h2 className="font-body text-label-md text-muted-slate uppercase tracking-wider">
-                Free Cash Flow
-              </h2>
-              <span className="font-mono text-mono-sm text-muted-slate tabular-nums">
+        <ScrollReveal delay={120} className="h-full">
+          <article className="fn-surface fn-surface-interactive h-full p-5 flex flex-col justify-between gap-3">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="text-[12px] font-medium text-[var(--text-secondary)]">Free Cash Flow</h2>
+              <span className="font-mono-num text-[11.5px] text-[var(--text-muted)]">
                 {overview.fcf_margin_pct != null
-                  ? `${overview.fcf_margin_pct.toFixed(1)}% FCF margin`
+                  ? `${overview.fcf_margin_pct.toFixed(1)}% margin`
                   : 'TTM'}
               </span>
             </header>
-            <div>
-              <p className="font-mono text-mono-lg text-crisp-off-white tabular-nums">
-                {formatCompactCurrency(overview.fcf_ttm, 1)}
-              </p>
-            </div>
+            <p className="font-mono-num text-[24px] font-medium tracking-tight text-[var(--text-primary)]">
+              {formatCompactCurrency(overview.fcf_ttm, 1)}
+            </p>
           </article>
         </ScrollReveal>
       </section>
 
-      {/* Main Grid: 65% Luminous Price + Volume Chart / 35% Metallic Revenue vs Net Income Bar Chart */}
+      {/* Charts Row: 65% Price & Volume / 35% Annual Revenue & Net Income */}
       <section
-        aria-label="Price performance and fundamental growth"
-        className="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-gutter-md items-stretch"
+        aria-label="Price performance and annual fundamentals"
+        className="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-4 items-stretch"
       >
-        {/* Left (65%): Upgraded Price + Volume Composed Area Chart */}
-        <ScrollReveal delay={50} className="h-full">
-          <article className="glass-card h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-md">
-            <header className="flex flex-wrap items-center justify-between gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
-                <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <h2 className="font-headline text-headline-sm text-crisp-off-white">
-                    Price &amp; Volume Trajectory
+        {/* Left (65%): Price & Volume */}
+        <ScrollReveal delay={40} className="h-full">
+          <article className="fn-surface h-full p-5 flex flex-col justify-between gap-4">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                    Share Price &amp; Volume
                   </h2>
                   <span
-                    className={`px-2 py-0.5 rounded-sm border font-mono text-mono-sm tabular-nums ${
-                      periodStats.retPct >= 0
-                        ? 'bg-emerald-tint/80 border-emerald/40 text-emerald'
-                        : 'bg-crimson-tint/80 border-crimson/40 text-crimson'
-                    }`}
+                    className="px-2 py-0.5 rounded font-mono-num text-[11.5px] font-medium"
+                    style={{
+                      backgroundColor: periodStats.retPct >= 0 ? 'var(--pos-soft)' : 'var(--neg-soft)',
+                      border: `1px solid ${
+                        periodStats.retPct >= 0 ? 'var(--pos-border)' : 'var(--neg-border)'
+                      }`,
+                      color: periodStats.retPct >= 0 ? 'var(--pos)' : 'var(--neg)',
+                    }}
                   >
                     {formatPercent(periodStats.retPct, true, 1)} ({timeframe})
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-muted-slate tabular-nums">
-                  <span>High: {formatPrice(periodStats.max)}</span>
+                <div className="mt-1 flex flex-wrap items-center gap-2.5 font-mono-num text-[11.5px] text-[var(--text-muted)]">
+                  <span>High {formatPrice(periodStats.max)}</span>
                   <span>·</span>
-                  <span>Low: {formatPrice(periodStats.min)}</span>
+                  <span>Low {formatPrice(periodStats.min)}</span>
                   <span>·</span>
-                  <span className="text-warm-gold/90">Mean: {formatPrice(periodStats.mean)}</span>
+                  <span>Avg {formatPrice(periodStats.mean)}</span>
                 </div>
               </div>
 
-              {/* Timeframe Toggles */}
               <div
                 role="group"
                 aria-label="Chart timeframe"
-                className="inline-flex items-center p-gutter-xs glass-well rounded-[6px]"
+                className="inline-flex items-center p-0.5 fn-inset"
               >
                 {['1M', '6M', '1Y', '5Y'].map((tf) => {
                   const active = timeframe === tf;
@@ -385,10 +430,10 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
                       key={tf}
                       type="button"
                       onClick={() => setTimeframe(tf)}
-                      className={`px-gutter-sm py-1 rounded-sm font-mono text-mono-sm transition-all duration-150 cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-[4px] font-mono-num text-[11.5px] transition-colors cursor-pointer ${
                         active
-                          ? 'bg-gold-tint text-warm-gold border border-warm-gold/60 shadow-[0_0_10px_rgba(212,175,55,0.2)]'
-                          : 'text-muted-slate hover:text-crisp-off-white border border-transparent'
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                       }`}
                     >
                       {tf}
@@ -398,53 +443,40 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
               </div>
             </header>
 
-            <div className="w-full h-[275px] pt-gutter-xs">
+            <div className="w-full h-[270px]">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
                   data={activePriceSeries}
-                  margin={{ top: 12, right: 10, left: 0, bottom: 0 }}
+                  margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
                 >
                   <defs>
-                    <linearGradient id="footnoteGoldArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#F5DC82" stopOpacity={0.34} />
-                      <stop offset="45%" stopColor="#D4AF37" stopOpacity={0.14} />
-                      <stop offset="100%" stopColor="#D4AF37" stopOpacity={0.0} />
+                    <linearGradient id="priceAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={chartColors.areaTop} stopOpacity={1} />
+                      <stop offset="100%" stopColor={chartColors.areaBottom} stopOpacity={0} />
                     </linearGradient>
-                    <linearGradient id="footnoteGoldStroke" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#B89024" />
-                      <stop offset="50%" stopColor="#D4AF37" />
-                      <stop offset="100%" stopColor="#FFE48F" />
-                    </linearGradient>
-                    <filter id="goldGlowFilter" x="-10%" y="-20%" width="120%" height="140%">
-                      <feGaussianBlur stdDeviation="2.5" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
                   </defs>
 
                   <CartesianGrid
-                    stroke="rgba(255,255,255,0.05)"
-                    strokeDasharray="3 4"
+                    stroke={chartColors.grid}
+                    strokeDasharray="3 3"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: '#8B92A5', fontSize: 11, fontFamily: 'Source Code Pro' }}
+                    tick={{ fill: chartColors.axis, fontSize: 11, fontFamily: 'Geist Mono' }}
                     tickFormatter={(str) => (timeframe === '5Y' ? str.slice(0, 4) : str.slice(5))}
                     minTickGap={48}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+                    axisLine={{ stroke: chartColors.axisLine }}
                     tickLine={false}
                   />
                   <YAxis
                     yAxisId="price"
                     domain={['auto', 'auto']}
-                    tick={{ fill: '#8B92A5', fontSize: 11, fontFamily: 'Source Code Pro' }}
+                    tick={{ fill: chartColors.axis, fontSize: 11, fontFamily: 'Geist Mono' }}
                     tickFormatter={(v) => `$${v}`}
                     axisLine={false}
                     tickLine={false}
-                    width={54}
+                    width={52}
                   />
                   <YAxis
                     yAxisId="vol"
@@ -454,20 +486,21 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
                   />
                   <Tooltip
                     content={<PriceVolumeTooltip baseClose={periodStats.first} />}
-                    cursor={{ stroke: '#D4AF37', strokeWidth: 1, strokeDasharray: '3 3' }}
+                    cursor={{ stroke: chartColors.meanRef, strokeWidth: 1, strokeDasharray: '3 3' }}
                   />
                   {periodStats.mean > 0 && (
                     <ReferenceLine
                       yAxisId="price"
                       y={periodStats.mean}
-                      stroke="rgba(212, 175, 55, 0.35)"
+                      stroke={chartColors.meanRef}
                       strokeDasharray="4 4"
+                      strokeOpacity={0.55}
                     />
                   )}
                   <Bar
                     yAxisId="vol"
                     dataKey="volume"
-                    fill="rgba(212, 175, 55, 0.14)"
+                    fill={chartColors.volume}
                     radius={[1, 1, 0, 0]}
                     isAnimationActive={false}
                   />
@@ -475,14 +508,13 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
                     yAxisId="price"
                     type="monotone"
                     dataKey="close"
-                    stroke="url(#footnoteGoldStroke)"
-                    strokeWidth={2.2}
-                    fill="url(#footnoteGoldArea)"
-                    filter="url(#goldGlowFilter)"
+                    stroke={chartColors.line}
+                    strokeWidth={1.75}
+                    fill="url(#priceAreaFill)"
                     activeDot={{
-                      r: 4.5,
-                      fill: '#FFE48F',
-                      stroke: '#0A0B0E',
+                      r: 4,
+                      fill: chartColors.line,
+                      stroke: chartColors.dotBg,
                       strokeWidth: 2,
                     }}
                   />
@@ -492,29 +524,31 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
           </article>
         </ScrollReveal>
 
-        {/* Right (35%): Upgraded Metallic Gradient Revenue vs Net Income Bar Chart */}
-        <ScrollReveal delay={130} className="h-full">
-          <article className="glass-card h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-md">
-            <header className="flex flex-col gap-gutter-xs">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <h2 className="font-headline text-headline-sm text-crisp-off-white">
-                  Revenue vs. Net Income
+        {/* Right (35%): Annual Revenue vs Net Income */}
+        <ScrollReveal delay={80} className="h-full">
+          <article className="fn-surface h-full p-5 flex flex-col justify-between gap-4">
+            <header>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  Revenue &amp; Net Income
                 </h2>
-                <span className="px-1.5 py-0.5 rounded-sm glass-well font-mono text-[11px] text-warm-gold">
-                  $ BILLIONS
+                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                  USD Billions
                 </span>
               </div>
-              <div className="flex items-center gap-gutter-md pt-gutter-xs">
-                <span className="inline-flex items-center gap-1.5 text-label-md text-muted-slate">
+              <div className="mt-1.5 flex items-center gap-4 text-[12px] text-[var(--text-secondary)]">
+                <span className="inline-flex items-center gap-1.5">
                   <span
-                    className="w-2.5 h-2.5 rounded-sm bg-gradient-to-b from-[#F5DC82] to-[#A68420] inline-block"
+                    className="w-2.5 h-2.5 rounded-[2px] inline-block"
+                    style={{ backgroundColor: chartColors.barPrimary }}
                     aria-hidden="true"
                   />
                   <span>Revenue</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-label-md text-muted-slate">
+                <span className="inline-flex items-center gap-1.5">
                   <span
-                    className="w-2.5 h-2.5 rounded-sm bg-gradient-to-b from-[#34D399] to-[#059669] inline-block"
+                    className="w-2.5 h-2.5 rounded-[2px] inline-block"
+                    style={{ backgroundColor: chartColors.barSecondary }}
                     aria-hidden="true"
                   />
                   <span>Net Income</span>
@@ -522,74 +556,62 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
               </div>
             </header>
 
-            <div className="w-full h-[275px] pt-gutter-xs">
+            <div className="w-full h-[270px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={barChartData}
-                  margin={{ top: 20, right: 8, left: -8, bottom: 0 }}
-                  barGap={5}
+                  margin={{ top: 18, right: 8, left: -10, bottom: 0 }}
+                  barGap={4}
                 >
-                  <defs>
-                    <linearGradient id="revBarGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#F7DF8B" />
-                      <stop offset="48%" stopColor="#D4AF37" />
-                      <stop offset="100%" stopColor="#7C5E14" />
-                    </linearGradient>
-                    <linearGradient id="niBarGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#34D399" />
-                      <stop offset="55%" stopColor="#10B981" />
-                      <stop offset="100%" stopColor="#065F46" />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid
-                    stroke="rgba(255,255,255,0.05)"
-                    strokeDasharray="3 4"
+                    stroke={chartColors.grid}
+                    strokeDasharray="3 3"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="year"
-                    tick={{ fill: '#8B92A5', fontSize: 11, fontFamily: 'Source Code Pro' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+                    tick={{ fill: chartColors.axis, fontSize: 11, fontFamily: 'Geist Mono' }}
+                    axisLine={{ stroke: chartColors.axisLine }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: '#8B92A5', fontSize: 11, fontFamily: 'Source Code Pro' }}
+                    tick={{ fill: chartColors.axis, fontSize: 11, fontFamily: 'Geist Mono' }}
                     axisLine={false}
                     tickLine={false}
-                    width={42}
+                    width={40}
                   />
                   <Tooltip
                     content={<RevenueNetIncomeTooltip />}
-                    cursor={{ fill: 'rgba(212, 175, 55, 0.05)' }}
+                    cursor={{ fill: chartColors.volume }}
                   />
                   <Bar
                     dataKey="revenueB"
                     name="Revenue"
-                    fill="url(#revBarGrad)"
-                    radius={[3, 3, 0, 0]}
-                    maxBarSize={26}
+                    fill={chartColors.barPrimary}
+                    radius={[2, 2, 0, 0]}
+                    maxBarSize={24}
                   >
                     <LabelList
                       dataKey="revenueB"
                       position="top"
-                      fill="#F3F4F6"
+                      fill={chartColors.labelPrimary}
                       fontSize={10}
-                      fontFamily="Source Code Pro"
+                      fontFamily="Geist Mono"
                     />
                   </Bar>
                   <Bar
                     dataKey="netIncomeB"
                     name="Net Income"
-                    fill="url(#niBarGrad)"
-                    radius={[3, 3, 0, 0]}
-                    maxBarSize={26}
+                    fill={chartColors.barSecondary}
+                    radius={[2, 2, 0, 0]}
+                    maxBarSize={24}
                   >
                     <LabelList
                       dataKey="netIncomeB"
                       position="top"
-                      fill="#10B981"
+                      fill={chartColors.labelSecondary}
                       fontSize={10}
-                      fontFamily="Source Code Pro"
+                      fontFamily="Geist Mono"
                     />
                   </Bar>
                 </BarChart>
@@ -599,27 +621,26 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
         </ScrollReveal>
       </section>
 
-      {/* Bottom Section: Specular Glass Financial Statements Table */}
-      <ScrollReveal delay={80}>
-        <section aria-labelledby="statements-heading" className="flex flex-col gap-gutter-md">
-          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-            <div className="flex items-center gap-gutter-md">
+      {/* Standardized XBRL Financial Statements */}
+      <ScrollReveal delay={60}>
+        <section aria-labelledby="statements-heading" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
               <h2
                 id="statements-heading"
-                className="font-headline text-headline-md text-crisp-off-white"
+                className="text-[16px] font-semibold text-[var(--text-primary)]"
               >
                 Financial Statements
               </h2>
-              <span className="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-warm-gold/40 font-mono text-mono-sm text-warm-gold">
-                10-K Verified
+              <span className="px-2 py-0.5 rounded fn-inset font-mono-num text-[11px] text-[var(--text-secondary)]">
+                SEC XBRL
               </span>
             </div>
 
-            {/* Pill Toggles */}
             <div
               role="tablist"
               aria-label="Financial statement type"
-              className="inline-flex items-center p-gutter-xs glass-card rounded-[6px]"
+              className="inline-flex items-center p-0.5 fn-inset"
             >
               {[
                 { id: 'income', label: 'Income Statement' },
@@ -634,10 +655,10 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
                     type="button"
                     aria-selected={active}
                     onClick={() => setStmtTab(tab.id)}
-                    className={`px-gutter-md py-gutter-xs rounded-sm font-body text-label-md transition-all duration-150 cursor-pointer ${
+                    className={`px-3 py-1 rounded-[4px] text-[12.5px] transition-colors cursor-pointer ${
                       active
-                        ? 'bg-gold-tint text-warm-gold border border-warm-gold/60'
-                        : 'text-muted-slate hover:text-crisp-off-white border border-transparent'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                     }`}
                   >
                     {tab.label}
@@ -647,13 +668,14 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
             </div>
           </div>
 
-          <div className="w-full overflow-x-auto glass-card rounded-[6px]">
-            <table className="w-full border-collapse text-left">
+          <div className="w-full overflow-x-auto fn-surface">
+            <table className="w-full border-collapse text-left min-w-[540px]">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.025]">
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65">
                   <th
                     scope="col"
-                    className="py-gutter-sm px-gutter-lg text-muted-slate uppercase tracking-wider font-body text-label-md"
+                    className="sticky-col py-2.5 px-4 text-[11.5px] font-medium uppercase tracking-wider text-[var(--text-muted)]"
+                    style={{ backgroundColor: 'var(--bg-subtle)' }}
                   >
                     {activeStmt.header}
                   </th>
@@ -663,8 +685,10 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
                       <th
                         key={yrObj.year}
                         scope="col"
-                        className={`py-gutter-sm px-gutter-lg text-right uppercase tracking-wider font-mono text-mono-sm tabular-nums ${
-                          isLatest ? 'text-warm-gold' : 'text-muted-slate'
+                        className={`py-2.5 px-4 text-right font-mono-num text-[12px] ${
+                          isLatest
+                            ? 'text-[var(--text-primary)] font-semibold'
+                            : 'text-[var(--text-muted)] font-medium'
                         }`}
                       >
                         FY{String(yrObj.year).slice(-2)}
@@ -673,15 +697,17 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {activeStmt.rows.map((rowSpec) => (
                   <tr
                     key={rowSpec.key}
-                    className="hover:bg-white/[0.03] transition-colors duration-120"
+                    className="hover:bg-[var(--bg-subtle)]/50 transition-colors"
                   >
                     <td
-                      className={`py-gutter-sm px-gutter-lg font-body text-body-md ${
-                        rowSpec.emphasis ? 'text-crisp-off-white font-medium' : 'text-muted-slate'
+                      className={`sticky-col py-3 px-4 text-[13.5px] ${
+                        rowSpec.emphasis
+                          ? 'text-[var(--text-primary)] font-medium'
+                          : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       {rowSpec.label}
@@ -689,22 +715,23 @@ export default function OverviewTab({ overview, loading, ingestState, onNavigate
                     {displayYears.map((yrObj, idx) => {
                       const isLatest = idx === displayYears.length - 1;
                       const val = yrObj[rowSpec.key];
-                      let colorClass = rowSpec.emphasis
-                        ? 'text-crisp-off-white'
-                        : 'text-muted-slate';
-                      if (rowSpec.crimsonOutflow) {
-                        colorClass = 'text-crimson';
-                      } else if (rowSpec.emeraldLast && isLatest && (val ?? 0) > 0) {
-                        colorClass = 'text-emerald';
+                      let textStyle = {};
+                      if (rowSpec.negativeOutflow) {
+                        textStyle = { color: 'var(--neg)' };
+                      } else if (rowSpec.positiveHighlight && isLatest && (val ?? 0) > 0) {
+                        textStyle = { color: 'var(--pos)' };
                       }
                       return (
                         <td
                           key={`${rowSpec.key}-${yrObj.year}`}
-                          className={`py-gutter-sm px-gutter-lg text-right font-mono text-mono-md tabular-nums ${colorClass} ${
-                            isLatest && rowSpec.emphasis ? 'font-semibold' : ''
-                          }`}
+                          style={textStyle}
+                          className={`py-3 px-4 text-right font-mono-num text-[13px] ${
+                            rowSpec.emphasis
+                              ? 'text-[var(--text-primary)]'
+                              : 'text-[var(--text-secondary)]'
+                          } ${isLatest && rowSpec.emphasis ? 'font-semibold' : ''}`}
                         >
-                          {formatMillions(val, rowSpec.crimsonOutflow)}
+                          {formatMillions(val, rowSpec.negativeOutflow)}
                         </td>
                       );
                     })}

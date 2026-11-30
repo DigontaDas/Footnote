@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Lock, RefreshCw } from 'lucide-react';
 import {
   deleteAdminChromaTicker,
   fetchAdminDashboard,
@@ -21,7 +22,6 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
   const [actionError, setActionError] = useState('');
   const [busyAction, setBusyAction] = useState(false);
 
-  // Form states for live runtime controls
   const [cfgForm, setCfgForm] = useState({
     llm_provider: 'gemini',
     llm_model: 'gemini-2.5-flash',
@@ -95,7 +95,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
         analyst_rpm: Number(cfgForm.analyst_rpm),
         analyst_rag_rpm: Number(cfgForm.analyst_rag_rpm),
       });
-      notify('Runtime AI & Rate-Limit configuration applied live.');
+      notify('Runtime configuration updated.');
       await loadDashboard();
     } catch (err) {
       setActionError(err.message || 'Failed to update configuration.');
@@ -110,7 +110,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
     try {
       const res = await purgeAdminCache(scope, target);
       notify(
-        `Cache purge (${scope}${target ? `: ${target}` : ''}) complete — evicted ${res.removed_l1} L1 & ${res.removed_l2} SQLite entries.`
+        `Cache cleared (${scope}${target ? `: ${target}` : ''}) — ${res.removed_l1} L1 & ${res.removed_l2} SQLite entries removed.`
       );
       setEvictTickerInput('');
       await loadDashboard();
@@ -127,7 +127,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
     setBusyAction(true);
     setActionError('');
     try {
-      const res = await forcereindexSafe(clean);
+      const res = await reindexAdminChromaTicker(clean);
       notify(`Indexed ${res.ticker} Form 10-K (${res.chunk_count} paragraphs).`);
       setNewIndexTicker('');
       await loadDashboard();
@@ -138,14 +138,12 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
     }
   };
 
-  const forcereindexSafe = (clean) => reindexAdminChromaTicker(clean);
-
   const handleDeleteChroma = async (sym) => {
     setBusyAction(true);
     setActionError('');
     try {
       const res = await deleteAdminChromaTicker(sym);
-      notify(`Deleted ${res.deleted_chunks} ChromaDB chunks & cached rows for ${res.ticker}.`);
+      notify(`Deleted ${res.deleted_chunks} ChromaDB chunks for ${res.ticker}.`);
       await loadDashboard();
     } catch (err) {
       setActionError(err.message || `Failed to delete vectors for ${sym}.`);
@@ -160,7 +158,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
     setActionError('');
     try {
       await updateAdminUserRole(userObj.id, nextRole);
-      notify(`Updated ${userObj.email} role to ${nextRole.toUpperCase()}.`);
+      notify(`Updated ${userObj.email} role to ${nextRole}.`);
       await loadDashboard();
     } catch (err) {
       setActionError(err.message || 'Failed to update user role.');
@@ -171,31 +169,30 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
 
   if (!isAdmin) {
     return (
-      <main className="relative z-10 flex-1 w-full max-w-lg mx-auto px-4 sm:px-gutter-xl py-16 flex flex-col justify-center">
+      <main className="flex-1 w-full max-w-md mx-auto px-4 sm:px-6 py-16 flex flex-col justify-center">
         <ScrollReveal>
-          <section className="glass-card rounded-[8px] p-6 sm:p-gutter-xl">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="material-symbols-outlined text-[20px] text-warm-gold">
-                admin_panel_settings
-              </span>
-              <span className="font-mono text-mono-sm uppercase tracking-widest text-warm-gold">
-                Restricted Operator Console
-              </span>
+          <section className="fn-surface p-6 sm:p-7">
+            <div className="inline-flex items-center gap-1.5 font-mono-num text-[11.5px] text-[var(--text-muted)] uppercase tracking-wider">
+              <Lock className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>System Administration</span>
             </div>
-            <h1 className="font-display text-3xl text-crisp-off-white">
-              Admin Control Center
+            <h1 className="mt-1.5 font-editorial text-[28px] text-[var(--text-primary)]">
+              Admin Console
             </h1>
-            <p className="mt-2 font-body text-body-sm text-muted-slate leading-relaxed">
-              Enter your operator passcode (<code className="font-mono text-warm-gold">ADMIN_PASSCODE</code> in{' '}
-              <code className="font-mono text-warm-gold">.env</code>; default local passcode:{' '}
-              <code className="font-mono text-warm-gold">footnote-admin-2026</code>) to control AI
-              models, rate limits, SQLite caches, and ChromaDB vector indices.
+            <p className="mt-2 text-[13px] text-[var(--text-secondary)] leading-relaxed">
+              Enter your operator passcode (<code className="font-mono-num">ADMIN_PASSCODE</code> in{' '}
+              <code className="font-mono-num">.env</code>; local default:{' '}
+              <code className="font-mono-num text-[var(--text-primary)]">footnote-admin-2026</code>)
+              to manage model routing, rate limits, caches, and ChromaDB indices.
             </p>
 
-            <form onSubmit={handleUnlock} className="mt-6 flex flex-col gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
-                <label htmlFor="admin-passcode" className="font-body text-label-md text-muted-slate">
-                  Operator Passcode
+            <form onSubmit={handleUnlock} className="mt-5 flex flex-col gap-3.5">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="admin-passcode"
+                  className="text-[12px] font-medium text-[var(--text-secondary)]"
+                >
+                  Passcode
                 </label>
                 <input
                   id="admin-passcode"
@@ -204,12 +201,19 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="Enter ADMIN_PASSCODE..."
-                  className="glass-well rounded-[6px] px-gutter-md py-2.5 font-mono text-mono-md text-crisp-off-white focus:border-warm-gold focus:outline-none"
+                  className="fn-inset px-3 py-2 font-mono-num text-[13px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
 
               {authError && (
-                <div className="rounded-sm border border-crimson bg-crimson-tint px-gutter-md py-2 font-body text-body-sm text-crimson">
+                <div
+                  className="rounded px-3 py-2 text-[12.5px]"
+                  style={{
+                    backgroundColor: 'var(--neg-soft)',
+                    border: '1px solid var(--neg-border)',
+                    color: 'var(--neg)',
+                  }}
+                >
                   {authError}
                 </div>
               )}
@@ -218,16 +222,16 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
                 <button
                   type="submit"
                   disabled={unlocking || !passcode.trim()}
-                  className="flex-1 py-2.5 px-4 rounded-[6px] border border-warm-gold bg-gold-tint text-warm-gold font-body text-label-lg hover:bg-warm-gold hover:text-on-warm-gold transition-colors disabled:opacity-50 cursor-pointer"
+                  className="flex-1 fn-btn-primary py-2 px-4 text-[13px] disabled:opacity-50 cursor-pointer"
                 >
-                  {unlocking ? 'Verifying...' : 'Unlock Admin Console'}
+                  {unlocking ? 'Signing in...' : 'Unlock Console'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPasscode('footnote-admin-2026')}
-                  className="py-2.5 px-3 rounded-[6px] glass-well font-mono text-mono-sm text-muted-slate hover:text-warm-gold cursor-pointer"
+                  className="fn-btn-secondary py-2 px-3 font-mono-num text-[12px] cursor-pointer"
                 >
-                  Fill Local Default
+                  Use default
                 </button>
               </div>
             </form>
@@ -240,21 +244,21 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
   const tel = dashboard?.telemetry || {};
 
   return (
-    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-section">
+    <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
       {/* Header */}
       <ScrollReveal>
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-lg border-b border-white/10">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-sm bg-gold-tint border border-warm-gold font-mono text-[10px] text-warm-gold uppercase">
-                ADMIN RBAC UNLOCKED
+              <span className="px-2 py-0.5 rounded fn-inset font-mono-num text-[11px] text-[var(--text-primary)] uppercase">
+                Admin Session
               </span>
-              <span className="font-mono text-mono-sm text-muted-slate">
+              <span className="font-mono-num text-[12px] text-[var(--text-muted)]">
                 {authUser?.email}
               </span>
             </div>
-            <h1 className="mt-1.5 font-display text-display-lg text-crisp-off-white">
-              Footnote Admin Control Center
+            <h1 className="mt-1.5 font-editorial text-[28px] sm:text-[32px] text-[var(--text-primary)]">
+              System Administration
             </h1>
           </div>
 
@@ -262,420 +266,451 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
             type="button"
             onClick={loadDashboard}
             disabled={loading || busyAction}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-[6px] border border-warm-gold bg-gold-tint/90 font-mono text-mono-sm text-warm-gold hover:bg-warm-gold hover:text-on-warm-gold transition-colors cursor-pointer self-start sm:self-auto"
+            className="fn-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] cursor-pointer self-start sm:self-auto"
           >
-            <span className="material-symbols-outlined text-[15px]">refresh</span>
-            <span>{loading ? 'Syncing...' : 'Refresh Telemetry'}</span>
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+              strokeWidth={1.6}
+            />
+            <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
           </button>
         </header>
       </ScrollReveal>
 
       {actionNotice && (
-        <div className="rounded-[6px] border border-emerald bg-emerald-tint/90 px-gutter-lg py-gutter-sm font-mono text-mono-sm text-emerald">
+        <div
+          className="rounded-[6px] px-4 py-2.5 font-mono-num text-[12.5px]"
+          style={{
+            backgroundColor: 'var(--pos-soft)',
+            border: '1px solid var(--pos-border)',
+            color: 'var(--pos)',
+          }}
+        >
           {actionNotice}
         </div>
       )}
 
       {actionError && (
-        <div className="rounded-[6px] border border-crimson bg-crimson-tint/90 px-gutter-lg py-gutter-sm font-body text-body-sm text-crimson">
+        <div
+          className="rounded-[6px] px-4 py-2.5 text-[13px]"
+          style={{
+            backgroundColor: 'var(--neg-soft)',
+            border: '1px solid var(--neg-border)',
+            color: 'var(--neg)',
+          }}
+        >
           {actionError}
         </div>
       )}
 
-      {/* 4-Card Live System Telemetry Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <article className="glass-card rounded-[6px] p-gutter-lg">
-          <span className="font-body text-label-md uppercase tracking-wider text-muted-slate">
-            HTTP Traffic &amp; Uptime
+      {/* 4-Card System Metrics */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article className="fn-surface p-5">
+          <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+            HTTP Requests
           </span>
-          <p className="mt-2 font-mono text-mono-lg text-crisp-off-white tabular-nums">
-            {tel.http?.total_requests ?? 0} reqs
+          <p className="mt-2 font-mono-num text-[22px] font-medium text-[var(--text-primary)]">
+            {tel.http?.total_requests ?? 0}
           </p>
-          <p className="mt-1 font-mono text-mono-sm text-muted-slate tabular-nums">
+          <p className="mt-1 font-mono-num text-[11.5px] text-[var(--text-muted)]">
             Avg {tel.http?.avg_latency_ms ?? 0} ms · Up {tel.http?.uptime_seconds ?? 0}s
           </p>
         </article>
 
-        <article className="glass-card rounded-[6px] p-gutter-lg">
-          <span className="font-body text-label-md uppercase tracking-wider text-muted-slate">
-            L1 + L2 Cache Hit Ratio
+        <article className="fn-surface p-5">
+          <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+            Cache Hit Ratio
           </span>
-          <p className="mt-2 font-mono text-mono-lg text-emerald tabular-nums">
+          <p
+            className="mt-2 font-mono-num text-[22px] font-medium"
+            style={{ color: 'var(--pos)' }}
+          >
             {tel.cache?.hit_ratio_pct ?? 0}%
           </p>
-          <p className="mt-1 font-mono text-mono-sm text-muted-slate tabular-nums">
-            L1: {tel.cache?.l1_hits ?? 0} · L2: {tel.cache?.l2_hits ?? 0} · Miss: {tel.cache?.misses ?? 0}
+          <p className="mt-1 font-mono-num text-[11.5px] text-[var(--text-muted)]">
+            L1: {tel.cache?.l1_hits ?? 0} · L2: {tel.cache?.l2_hits ?? 0} · Miss:{' '}
+            {tel.cache?.misses ?? 0}
           </p>
         </article>
 
-        <article className="glass-card rounded-[6px] p-gutter-lg">
-          <span className="font-body text-label-md uppercase tracking-wider text-muted-slate">
-            SingleFlight Coalescing
+        <article className="fn-surface p-5">
+          <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+            Coalesced Requests
           </span>
-          <p className="mt-2 font-mono text-mono-lg text-warm-gold tabular-nums">
-            {tel.singleflight?.coalesced_followers ?? 0} saved
+          <p className="mt-2 font-mono-num text-[22px] font-medium text-[var(--text-primary)]">
+            {tel.singleflight?.coalesced_followers ?? 0}
           </p>
-          <p className="mt-1 font-mono text-mono-sm text-muted-slate tabular-nums">
-            Leaders: {tel.singleflight?.leader_executions ?? 0} · Active:{' '}
+          <p className="mt-1 font-mono-num text-[11.5px] text-[var(--text-muted)]">
+            Leaders: {tel.singleflight?.leader_executions ?? 0} · Inflight:{' '}
             {tel.singleflight?.active_inflight_keys ?? 0}
           </p>
         </article>
 
-        <article className="glass-card rounded-[6px] p-gutter-lg">
-          <span className="font-body text-label-md uppercase tracking-wider text-muted-slate">
-            Rate-Limiter Shield
+        <article className="fn-surface p-5">
+          <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+            Rate-Limit Blocks
           </span>
-          <p className="mt-2 font-mono text-mono-lg text-crisp-off-white tabular-nums">
-            {tel.http?.rate_limiter?.throttled_429 ?? 0} blocked
+          <p className="mt-2 font-mono-num text-[22px] font-medium text-[var(--text-primary)]">
+            {tel.http?.rate_limiter?.throttled_429 ?? 0}
           </p>
-          <p className="mt-1 font-mono text-mono-sm text-muted-slate tabular-nums">
-            Active IP/User Buckets: {tel.rate_limiter_buckets ?? 0}
+          <p className="mt-1 font-mono-num text-[11.5px] text-[var(--text-muted)]">
+            Active client buckets: {tel.rate_limiter_buckets ?? 0}
           </p>
         </article>
       </section>
 
-      {/* Main 2-Column Control Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
-        {/* Panel 1: Live AI Model & Rate-Limit Controller */}
-        <ScrollReveal>
-          <section className="glass-card rounded-[6px] p-gutter-lg flex flex-col gap-gutter-md h-full">
-            <header className="border-b border-white/10 pb-gutter-sm flex items-center justify-between">
-              <div>
-                <h2 className="font-headline text-headline-md text-crisp-off-white">
-                  AI Provider &amp; Rate-Limit Quotas
-                </h2>
-                <p className="font-body text-body-sm text-muted-slate">
-                  Hot-swap LLM engines and request ceilings in memory with zero downtime
-                </p>
+      {/* Top 2-Column Controls */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Panel 1: Model & Rate Limits */}
+        <section className="fn-surface p-5 flex flex-col gap-4">
+          <header className="border-b border-[var(--border-subtle)] pb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                Model &amp; Rate-Limit Settings
+              </h2>
+              <p className="text-[12.5px] text-[var(--text-secondary)]">
+                Update provider, model name, and per-minute request quotas in memory.
+              </p>
+            </div>
+            <span
+              className="px-2 py-0.5 rounded font-mono-num text-[11px]"
+              style={{
+                backgroundColor: dashboard?.runtime_config?.llm_key_configured
+                  ? 'var(--pos-soft)'
+                  : 'var(--bg-subtle)',
+                color: dashboard?.runtime_config?.llm_key_configured
+                  ? 'var(--pos)'
+                  : 'var(--text-secondary)',
+              }}
+            >
+              {dashboard?.runtime_config?.llm_key_configured ? 'Key active' : 'Extractive'}
+            </span>
+          </header>
+
+          <form onSubmit={handleSaveConfig} className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="cfg-provider"
+                  className="text-[12px] font-medium text-[var(--text-secondary)]"
+                >
+                  Provider
+                </label>
+                <select
+                  id="cfg-provider"
+                  value={cfgForm.llm_provider}
+                  onChange={(e) => setCfgForm((p) => ({ ...p, llm_provider: e.target.value }))}
+                  className="fn-inset px-3 py-2 font-mono-num text-[12.5px] text-[var(--text-primary)] focus:outline-none"
+                >
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="ollama">Local Ollama</option>
+                  <option value="extractive">Deterministic Extractive</option>
+                </select>
               </div>
-              <span
-                className={`px-2 py-0.5 rounded-sm font-mono text-[11px] ${
-                  dashboard?.runtime_config?.llm_key_configured
-                    ? 'bg-emerald-tint text-emerald border border-emerald/40'
-                    : 'bg-gold-tint text-warm-gold border border-warm-gold/40'
-                }`}
-              >
-                {dashboard?.runtime_config?.llm_key_configured ? 'API KEY READY' : 'EXTRACTIVE'}
-              </span>
-            </header>
 
-            <form onSubmit={handleSaveConfig} className="flex flex-col gap-gutter-md">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="cfg-provider" className="font-body text-label-md text-muted-slate">
-                    Active LLM Provider
-                  </label>
-                  <select
-                    id="cfg-provider"
-                    value={cfgForm.llm_provider}
-                    onChange={(e) => setCfgForm((p) => ({ ...p, llm_provider: e.target.value }))}
-                    className="glass-well rounded-[6px] px-3 py-2 font-mono text-mono-sm text-crisp-off-white focus:border-warm-gold focus:outline-none"
-                  >
-                    <option value="gemini">Google Gemini</option>
-                    <option value="openai">OpenAI</option>
-                    <option value="ollama">Local Ollama</option>
-                    <option value="extractive">Deterministic Extractive (No LLM)</option>
-                  </select>
-                </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="cfg-model"
+                  className="text-[12px] font-medium text-[var(--text-secondary)]"
+                >
+                  Model Name
+                </label>
+                <input
+                  id="cfg-model"
+                  type="text"
+                  value={cfgForm.llm_model}
+                  onChange={(e) => setCfgForm((p) => ({ ...p, llm_model: e.target.value }))}
+                  className="fn-inset px-3 py-2 font-mono-num text-[12.5px] text-[var(--text-primary)] focus:outline-none"
+                />
+              </div>
+            </div>
 
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="cfg-model" className="font-body text-label-md text-muted-slate">
-                    Model Identifier
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { key: 'guest_rpm', label: 'Guest RPM' },
+                { key: 'guest_rag_rpm', label: 'Guest RAG' },
+                { key: 'analyst_rpm', label: 'Analyst RPM' },
+                { key: 'analyst_rag_rpm', label: 'Analyst RAG' },
+              ].map((field) => (
+                <div key={field.key} className="flex flex-col gap-1">
+                  <label className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    {field.label}
                   </label>
                   <input
-                    id="cfg-model"
-                    type="text"
-                    value={cfgForm.llm_model}
-                    onChange={(e) => setCfgForm((p) => ({ ...p, llm_model: e.target.value }))}
-                    className="glass-well rounded-[6px] px-3 py-2 font-mono text-mono-sm text-crisp-off-white focus:border-warm-gold focus:outline-none"
+                    type="number"
+                    min={5}
+                    max={5000}
+                    value={cfgForm[field.key]}
+                    onChange={(e) => setCfgForm((p) => ({ ...p, [field.key]: e.target.value }))}
+                    className="fn-inset px-2.5 py-1.5 font-mono-num text-[12.5px] text-[var(--text-primary)] focus:outline-none"
                   />
                 </div>
-              </div>
+              ))}
+            </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                  { key: 'guest_rpm', label: 'Guest RPM' },
-                  { key: 'guest_rag_rpm', label: 'Guest RAG' },
-                  { key: 'analyst_rpm', label: 'Analyst RPM' },
-                  { key: 'analyst_rag_rpm', label: 'Analyst RAG' },
-                ].map((field) => (
-                  <div key={field.key} className="flex flex-col gap-1">
-                    <label className="font-mono text-[11px] text-muted-slate">{field.label}</label>
-                    <input
-                      type="number"
-                      min={5}
-                      max={5000}
-                      value={cfgForm[field.key]}
-                      onChange={(e) => setCfgForm((p) => ({ ...p, [field.key]: e.target.value }))}
-                      className="glass-well rounded-[6px] px-2.5 py-1.5 font-mono text-mono-sm text-warm-gold tabular-nums focus:border-warm-gold focus:outline-none"
-                    />
-                  </div>
-                ))}
-              </div>
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={busyAction}
+                className="fn-btn-primary px-4 py-2 text-[12.5px] disabled:opacity-50 cursor-pointer"
+              >
+                Save Settings
+              </button>
+            </div>
+          </form>
+        </section>
 
-              <div className="flex justify-end pt-1">
+        {/* Panel 2: Cache Management */}
+        <section className="fn-surface p-5 flex flex-col justify-between gap-4">
+          <div>
+            <header className="border-b border-[var(--border-subtle)] pb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  Memory &amp; SQLite Cache
+                </h2>
+                <p className="text-[12.5px] text-[var(--text-secondary)]">
+                  Inspect cached namespaces or clear stale entries.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
                 <button
-                  type="submit"
+                  type="button"
                   disabled={busyAction}
-                  className="px-gutter-lg py-2 rounded-[6px] border border-warm-gold bg-gold-tint text-warm-gold font-body text-label-lg hover:bg-warm-gold hover:text-on-warm-gold transition-colors disabled:opacity-50 cursor-pointer"
+                  onClick={() => handlePurge('l1')}
+                  className="fn-btn-secondary px-2.5 py-1 font-mono-num text-[11.5px] cursor-pointer"
                 >
-                  Apply Live Settings
+                  Flush L1
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => handlePurge('expired')}
+                  className="fn-btn-secondary px-2.5 py-1 font-mono-num text-[11.5px] cursor-pointer"
+                >
+                  Clear Expired
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => handlePurge('all')}
+                  className="px-2.5 py-1 rounded font-mono-num text-[11.5px] cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--neg-soft)',
+                    border: '1px solid var(--neg-border)',
+                    color: 'var(--neg)',
+                  }}
+                >
+                  Purge All
                 </button>
               </div>
-            </form>
-          </section>
-        </ScrollReveal>
+            </header>
 
-        {/* Panel 2: SQLite L1/L2 Cache Control */}
-        <ScrollReveal delay={80}>
-          <section className="glass-card rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
-            <div>
-              <header className="border-b border-white/10 pb-gutter-sm flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-headline text-headline-md text-crisp-off-white">
-                    L1 RAM &amp; SQLite WAL Cache Control
-                  </h2>
-                  <p className="font-body text-body-sm text-muted-slate">
-                    Inspect cached SEC/market namespaces and evict stale records
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={busyAction}
-                    onClick={() => handlePurge('l1')}
-                    className="px-2.5 py-1 rounded-sm glass-well font-mono text-mono-sm text-warm-gold hover:border-warm-gold cursor-pointer"
-                  >
-                    Flush L1
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyAction}
-                    onClick={() => handlePurge('expired')}
-                    className="px-2.5 py-1 rounded-sm glass-well font-mono text-mono-sm text-crisp-off-white hover:border-warm-gold cursor-pointer"
-                  >
-                    Purge Expired
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyAction}
-                    onClick={() => handlePurge('all')}
-                    className="px-2.5 py-1 rounded-sm border border-crimson/50 bg-crimson-tint/80 font-mono text-mono-sm text-crimson hover:bg-crimson hover:text-crisp-off-white cursor-pointer"
-                  >
-                    Purge All
-                  </button>
-                </div>
-              </header>
-
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left font-mono text-mono-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-muted-slate">
-                      <th className="py-2 pr-3">Namespace</th>
-                      <th className="py-2 px-3 text-right">Active / Total</th>
-                      <th className="py-2 pl-3 text-right">Size</th>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left font-mono-num text-[12px]">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                    <th className="py-2 pr-3 font-medium">Namespace</th>
+                    <th className="py-2 px-3 text-right font-medium">Active / Total</th>
+                    <th className="py-2 pl-3 text-right font-medium">Size</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {(dashboard?.cache_namespaces || []).map((ns) => (
+                    <tr key={ns.namespace}>
+                      <td className="py-2 pr-3 text-[var(--text-primary)]">{ns.namespace}</td>
+                      <td className="py-2 px-3 text-right text-[var(--text-secondary)]">
+                        {ns.active_entries} / {ns.entries}
+                      </td>
+                      <td className="py-2 pl-3 text-right text-[var(--text-muted)]">
+                        {ns.size_kb} KB
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
-                    {(dashboard?.cache_namespaces || []).map((ns) => (
-                      <tr key={ns.namespace}>
-                        <td className="py-2 pr-3 text-crisp-off-white">{ns.namespace}</td>
-                        <td className="py-2 px-3 text-right text-emerald tabular-nums">
-                          {ns.active_entries} / {ns.entries}
-                        </td>
-                        <td className="py-2 pl-3 text-right text-muted-slate tabular-nums">
-                          {ns.size_kb} KB
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (evictTickerInput.trim()) handlePurge('ticker', evictTickerInput);
-              }}
-              className="flex items-center gap-2 pt-3 border-t border-white/10"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (evictTickerInput.trim()) handlePurge('ticker', evictTickerInput);
+            }}
+            className="flex items-center gap-2 pt-3 border-t border-[var(--border-subtle)]"
+          >
+            <input
+              type="text"
+              value={evictTickerInput}
+              onChange={(e) => setEvictTickerInput(e.target.value.toUpperCase())}
+              placeholder="Evict ticker (e.g. NVDA)..."
+              className="flex-1 fn-inset px-3 py-1.5 font-mono-num text-[12.5px] text-[var(--text-primary)] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={busyAction || !evictTickerInput.trim()}
+              className="fn-btn-secondary px-3 py-1.5 font-mono-num text-[12px] disabled:opacity-40 cursor-pointer"
             >
-              <input
-                type="text"
-                value={evictTickerInput}
-                onChange={(e) => setEvictTickerInput(e.target.value.toUpperCase())}
-                placeholder="Evict ticker cache (e.g. NVDA)..."
-                className="flex-1 glass-well rounded-[6px] px-3 py-1.5 font-mono text-mono-sm text-crisp-off-white focus:border-warm-gold focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={busyAction || !evictTickerInput.trim()}
-                className="px-3.5 py-1.5 rounded-[6px] glass-well font-mono text-mono-sm text-warm-gold hover:border-warm-gold disabled:opacity-40 cursor-pointer"
-              >
-                Evict Ticker
-              </button>
-            </form>
-          </section>
-        </ScrollReveal>
+              Evict
+            </button>
+          </form>
+        </section>
       </div>
 
-      {/* Bottom 2-Column Grid: ChromaDB Vector Inventory & User Role Manager */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
-        {/* Panel 3: ChromaDB SEC 10-K Vector Store Inventory */}
-        <ScrollReveal delay={60}>
-          <section className="glass-card rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
-            <div>
-              <header className="border-b border-white/10 pb-gutter-sm">
-                <h2 className="font-headline text-headline-md text-crisp-off-white">
-                  ChromaDB 10-K Vector Index Inventory
-                </h2>
-                <p className="font-body text-body-sm text-muted-slate">
-                  Manage embedded Form 10-K tickers, trigger pre-warming, or clear vectors
-                </p>
-              </header>
-
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left font-mono text-mono-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-muted-slate">
-                      <th className="py-2 pr-3">Ticker</th>
-                      <th className="py-2 px-3">Filed</th>
-                      <th className="py-2 px-3 text-right">Chunks</th>
-                      <th className="py-2 pl-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
-                    {(dashboard?.chroma_inventory || []).map((row) => (
-                      <tr key={row.ticker}>
-                        <td className="py-2.5 pr-3 font-semibold text-warm-gold">
-                          <button
-                            type="button"
-                            onClick={() => onSelectTicker && onSelectTicker(row.ticker)}
-                            className="hover:underline cursor-pointer"
-                          >
-                            {row.ticker}
-                          </button>
-                        </td>
-                        <td className="py-2.5 px-3 text-muted-slate tabular-nums">
-                          {row.filing_date || '10-K'}
-                        </td>
-                        <td className="py-2.5 px-3 text-right text-crisp-off-white tabular-nums">
-                          {row.chunk_count}
-                        </td>
-                        <td className="py-2.5 pl-3 text-right space-x-1.5">
-                          <button
-                            type="button"
-                            disabled={busyAction}
-                            onClick={() => handleReindex(row.ticker)}
-                            className="px-2 py-0.5 rounded-sm glass-well text-[11px] text-warm-gold hover:border-warm-gold cursor-pointer"
-                          >
-                            Re-Index
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyAction}
-                            onClick={() => handleDeleteChroma(row.ticker)}
-                            className="px-2 py-0.5 rounded-sm border border-crimson/40 bg-crimson-tint/70 text-[11px] text-crimson hover:bg-crimson hover:text-crisp-off-white cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (newIndexTicker.trim()) handleReindex(newIndexTicker);
-              }}
-              className="flex items-center gap-2 pt-3 border-t border-white/10"
-            >
-              <input
-                type="text"
-                value={newIndexTicker}
-                onChange={(e) => setNewIndexTicker(e.target.value.toUpperCase())}
-                placeholder="Pre-warm & index ticker 10-K (e.g. COST)..."
-                className="flex-1 glass-well rounded-[6px] px-3 py-1.5 font-mono text-mono-sm text-crisp-off-white focus:border-warm-gold focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={busyAction || !newIndexTicker.trim()}
-                className="px-3.5 py-1.5 rounded-[6px] border border-warm-gold bg-gold-tint font-mono text-mono-sm text-warm-gold hover:bg-warm-gold hover:text-on-warm-gold disabled:opacity-40 cursor-pointer"
-              >
-                Index 10-K
-              </button>
-            </form>
-          </section>
-        </ScrollReveal>
-
-        {/* Panel 4: Registered Analyst & Admin Accounts */}
-        <ScrollReveal delay={120}>
-          <section className="glass-card rounded-[6px] p-gutter-lg flex flex-col gap-gutter-md h-full">
-            <header className="border-b border-white/10 pb-gutter-sm">
-              <h2 className="font-headline text-headline-md text-crisp-off-white">
-                Registered Analyst &amp; Admin Directory
+      {/* Bottom 2-Column Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Panel 3: ChromaDB Vector Store */}
+        <section className="fn-surface p-5 flex flex-col justify-between gap-4">
+          <div>
+            <header className="border-b border-[var(--border-subtle)] pb-3">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                Indexed Form 10-K Filings (ChromaDB)
               </h2>
-              <p className="font-body text-body-sm text-muted-slate">
-                Audit accounts and toggle RBAC roles between Analyst and Admin
+              <p className="text-[12.5px] text-[var(--text-secondary)]">
+                Pre-warm new tickers, re-index filings, or delete stored paragraph vectors.
               </p>
             </header>
 
-            <div className="overflow-x-auto">
-              {(dashboard?.users || []).length === 0 ? (
-                <p className="py-6 text-center font-body text-body-sm text-muted-slate">
-                  No Analyst accounts registered yet. Create one via the Analyst modal in the Navbar.
-                </p>
-              ) : (
-                <table className="w-full text-left font-mono text-mono-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-muted-slate">
-                      <th className="py-2 pr-3">Name / Email</th>
-                      <th className="py-2 px-3">Role</th>
-                      <th className="py-2 pl-3 text-right">RBAC Action</th>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left font-mono-num text-[12px]">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                    <th className="py-2 pr-3 font-medium">Ticker</th>
+                    <th className="py-2 px-3 font-medium">Filing Date</th>
+                    <th className="py-2 px-3 text-right font-medium">Paragraphs</th>
+                    <th className="py-2 pl-3 text-right font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {(dashboard?.chroma_inventory || []).map((row) => (
+                    <tr key={row.ticker}>
+                      <td className="py-2.5 pr-3 font-semibold text-[var(--text-primary)]">
+                        <button
+                          type="button"
+                          onClick={() => onSelectTicker && onSelectTicker(row.ticker)}
+                          className="hover:underline cursor-pointer"
+                        >
+                          {row.ticker}
+                        </button>
+                      </td>
+                      <td className="py-2.5 px-3 text-[var(--text-secondary)]">
+                        {row.filing_date || '10-K'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-[var(--text-primary)]">
+                        {row.chunk_count}
+                      </td>
+                      <td className="py-2.5 pl-3 text-right space-x-1.5">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => handleReindex(row.ticker)}
+                          className="fn-btn-secondary px-2 py-0.5 text-[11px] cursor-pointer"
+                        >
+                          Re-index
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => handleDeleteChroma(row.ticker)}
+                          className="px-2 py-0.5 rounded text-[11px] cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--neg-soft)',
+                            border: '1px solid var(--neg-border)',
+                            color: 'var(--neg)',
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
-                    {dashboard.users.map((u) => (
-                      <tr key={u.id}>
-                        <td className="py-2.5 pr-3">
-                          <div className="font-sans text-body-sm text-crisp-off-white font-medium">
-                            {u.display_name}
-                          </div>
-                          <div className="text-[11px] text-muted-slate">{u.email}</div>
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`px-2 py-0.5 rounded-sm text-[10px] uppercase ${
-                              u.role === 'admin'
-                                ? 'bg-gold-tint border border-warm-gold text-warm-gold'
-                                : 'glass-well text-emerald'
-                            }`}
-                          >
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="py-2.5 pl-3 text-right">
-                          <button
-                            type="button"
-                            disabled={busyAction}
-                            onClick={() => handleRoleToggle(u)}
-                            className="px-2.5 py-1 rounded-sm glass-well text-[11px] text-crisp-off-white hover:border-warm-gold hover:text-warm-gold cursor-pointer"
-                          >
-                            Make {u.role === 'admin' ? 'Analyst' : 'Admin'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </section>
-        </ScrollReveal>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (newIndexTicker.trim()) handleReindex(newIndexTicker);
+            }}
+            className="flex items-center gap-2 pt-3 border-t border-[var(--border-subtle)]"
+          >
+            <input
+              type="text"
+              value={newIndexTicker}
+              onChange={(e) => setNewIndexTicker(e.target.value.toUpperCase())}
+              placeholder="Index ticker 10-K (e.g. COST)..."
+              className="flex-1 fn-inset px-3 py-1.5 font-mono-num text-[12.5px] text-[var(--text-primary)] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={busyAction || !newIndexTicker.trim()}
+              className="fn-btn-primary px-3.5 py-1.5 font-mono-num text-[12px] disabled:opacity-40 cursor-pointer"
+            >
+              Index 10-K
+            </button>
+          </form>
+        </section>
+
+        {/* Panel 4: User Accounts */}
+        <section className="fn-surface p-5 flex flex-col gap-4">
+          <header className="border-b border-[var(--border-subtle)] pb-3">
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+              Registered Accounts
+            </h2>
+            <p className="text-[12.5px] text-[var(--text-secondary)]">
+              Manage Analyst and Admin role assignments.
+            </p>
+          </header>
+
+          <div className="overflow-x-auto">
+            {(dashboard?.users || []).length === 0 ? (
+              <p className="py-6 text-center text-[13px] text-[var(--text-muted)]">
+                No accounts registered yet. Use &ldquo;Sign in&rdquo; in the top bar to create one.
+              </p>
+            ) : (
+              <table className="w-full text-left text-[12.5px]">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] font-mono-num text-[11.5px] text-[var(--text-muted)]">
+                    <th className="py-2 pr-3 font-medium">User</th>
+                    <th className="py-2 px-3 font-medium">Role</th>
+                    <th className="py-2 pl-3 text-right font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {dashboard.users.map((u) => (
+                    <tr key={u.id}>
+                      <td className="py-2.5 pr-3">
+                        <div className="font-medium text-[var(--text-primary)]">
+                          {u.display_name}
+                        </div>
+                        <div className="font-mono-num text-[11.5px] text-[var(--text-muted)]">
+                          {u.email}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <span className="px-2 py-0.5 rounded fn-inset font-mono-num text-[11px] uppercase text-[var(--text-primary)]">
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pl-3 text-right">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => handleRoleToggle(u)}
+                          className="fn-btn-secondary px-2.5 py-1 font-mono-num text-[11.5px] cursor-pointer"
+                        >
+                          Set {u.role === 'admin' ? 'Analyst' : 'Admin'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
       </div>
     </main>
   );

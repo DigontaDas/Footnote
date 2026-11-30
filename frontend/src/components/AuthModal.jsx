@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import {
   fetchSystemMetrics,
   loginAnalyst,
@@ -57,106 +58,110 @@ export default function AuthModal({ isOpen, onClose, authUser, onAuthChange }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
     >
-      <div className="w-full max-w-md glass-card rounded-[8px] p-gutter-xl shadow-2xl">
-        <header className="flex items-center justify-between pb-gutter-md border-b border-hairline-border">
-          <div className="flex items-center gap-gutter-sm">
-            <span className="w-2 h-2 rounded-sm bg-warm-gold inline-block" aria-hidden="true" />
-            <h2 id="auth-modal-title" className="font-headline text-headline-md text-crisp-off-white">
-              {authUser ? 'Analyst Session & Telemetry' : 'Footnote Analyst Access'}
-            </h2>
-          </div>
+      <div
+        className="w-full max-w-md fn-surface p-6"
+        style={{ boxShadow: 'var(--shadow-pop)' }}
+      >
+        <header className="flex items-center justify-between pb-3.5 border-b border-[var(--border-subtle)]">
+          <h2
+            id="auth-modal-title"
+            className="font-editorial text-[22px] text-[var(--text-primary)]"
+          >
+            {authUser ? 'Account Session' : 'Sign in to Footnote'}
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="text-muted-slate hover:text-crisp-off-white cursor-pointer"
+            className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
+            <X className="h-4 w-4" strokeWidth={1.6} />
           </button>
         </header>
 
         {authUser ? (
-          <div className="mt-gutter-lg flex flex-col gap-gutter-md">
-            <div className="bg-deep-obsidian border border-hairline-border rounded-[6px] p-gutter-md flex items-center justify-between">
+          <div className="mt-4 flex flex-col gap-4">
+            <div className="fn-inset p-3.5 flex items-center justify-between">
               <div>
-                <p className="font-headline text-headline-sm text-crisp-off-white">
+                <p className="text-[14px] font-medium text-[var(--text-primary)]">
                   {authUser.display_name}
                 </p>
-                <p className="font-mono text-mono-sm text-muted-slate">{authUser.email}</p>
+                <p className="font-mono-num text-[12px] text-[var(--text-muted)]">
+                  {authUser.email}
+                </p>
               </div>
-              <span className="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-warm-gold font-mono text-mono-sm text-warm-gold uppercase">
+              <span className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono-num text-[11px] uppercase text-[var(--text-primary)]">
                 {authUser.role}
               </span>
             </div>
 
-            <p className="font-body text-body-sm text-muted-slate">
-              Authenticated analysts unlock 3× API rate-limit quotas (240 RPM / 60 RAG RPM),
-              force-reindex permissions, and live system telemetry.
+            <p className="text-[13px] text-[var(--text-secondary)]">
+              Signed-in sessions receive higher rate-limit ceilings (240 RPM / 60 filing queries per
+              minute) and system telemetry access.
             </p>
 
             {metrics && (
-              <div className="bg-deep-obsidian border border-hairline-border rounded-[6px] p-gutter-md flex flex-col gap-gutter-xs font-mono text-mono-sm">
-                <div className="text-warm-gold uppercase tracking-wider mb-1">
-                  Live Engine Telemetry
+              <div className="fn-inset p-3.5 flex flex-col gap-1.5 font-mono-num text-[12px]">
+                <div className="text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  Runtime Telemetry
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-slate">Cache Hit Ratio:</span>
-                  <span className="text-emerald tabular-nums">{metrics.cache?.hit_ratio_pct}%</span>
+                  <span className="text-[var(--text-secondary)]">Cache Hit Ratio</span>
+                  <span style={{ color: 'var(--pos)' }}>{metrics.cache?.hit_ratio_pct}%</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-slate">L1 / L2 Cache Hits:</span>
-                  <span className="text-crisp-off-white tabular-nums">
+                  <span className="text-[var(--text-secondary)]">L1 / L2 Hits</span>
+                  <span className="text-[var(--text-primary)]">
                     {metrics.cache?.l1_hits} / {metrics.cache?.l2_hits}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-slate">SingleFlight Coalesced:</span>
-                  <span className="text-crisp-off-white tabular-nums">
-                    {metrics.singleflight?.coalesced_followers}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-slate">Avg Response Latency:</span>
-                  <span className="text-crisp-off-white tabular-nums">
+                  <span className="text-[var(--text-secondary)]">Avg Latency</span>
+                  <span className="text-[var(--text-primary)]">
                     {metrics.http?.avg_latency_ms} ms
                   </span>
                 </div>
               </div>
             )}
 
-            <div className="flex justify-end gap-gutter-sm pt-gutter-sm">
+            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="px-gutter-md py-gutter-xs rounded-sm border border-crimson bg-crimson-tint text-crimson font-body text-label-md hover:bg-crimson hover:text-crisp-off-white transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded text-[12.5px] font-medium cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--neg-soft)',
+                  border: '1px solid var(--neg-border)',
+                  color: 'var(--neg)',
+                }}
               >
-                Sign Out
+                Sign out
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-gutter-lg flex flex-col gap-gutter-md">
-            <p className="font-body text-body-sm text-muted-slate">
-              Core research works with zero login. Sign in or create an Analyst account for elevated
-              rate-limit quotas and cache administration.
+          <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3.5">
+            <p className="text-[13px] text-[var(--text-secondary)]">
+              All equity filings, comparisons, and DCF models work without an account. Sign in for
+              higher rate limits.
             </p>
 
-            <div className="grid grid-cols-2 p-gutter-xs bg-deep-obsidian border border-hairline-border rounded-[6px]">
+            <div className="grid grid-cols-2 p-0.5 fn-inset">
               <button
                 type="button"
                 onClick={() => {
                   setMode('login');
                   setError('');
                 }}
-                className={`py-1.5 rounded-sm font-body text-label-md transition-colors cursor-pointer ${
+                className={`py-1.5 rounded-[4px] text-[12.5px] transition-colors cursor-pointer ${
                   mode === 'login'
-                    ? 'bg-surface-subtle text-warm-gold border border-hairline-border'
-                    : 'text-muted-slate hover:text-crisp-off-white'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Sign In
+                Sign in
               </button>
               <button
                 type="button"
@@ -164,20 +169,23 @@ export default function AuthModal({ isOpen, onClose, authUser, onAuthChange }) {
                   setMode('register');
                   setError('');
                 }}
-                className={`py-1.5 rounded-sm font-body text-label-md transition-colors cursor-pointer ${
+                className={`py-1.5 rounded-[4px] text-[12.5px] transition-colors cursor-pointer ${
                   mode === 'register'
-                    ? 'bg-surface-subtle text-warm-gold border border-hairline-border'
-                    : 'text-muted-slate hover:text-crisp-off-white'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Create Account
+                Create account
               </button>
             </div>
 
             {mode === 'register' && (
-              <div className="flex flex-col gap-gutter-xs">
-                <label htmlFor="auth-name" className="font-body text-label-md text-muted-slate">
-                  Analyst Name
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="auth-name"
+                  className="text-[12px] font-medium text-[var(--text-secondary)]"
+                >
+                  Full name
                 </label>
                 <input
                   id="auth-name"
@@ -186,15 +194,18 @@ export default function AuthModal({ isOpen, onClose, authUser, onAuthChange }) {
                   minLength={2}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Alex Morgan, CFA"
-                  className="bg-deep-obsidian border border-hairline-border rounded-[6px] px-gutter-md py-2 text-body-md text-crisp-off-white focus:border-warm-gold focus:outline-none"
+                  placeholder="Alex Morgan"
+                  className="fn-inset px-3 py-2 text-[13.5px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
             )}
 
-            <div className="flex flex-col gap-gutter-xs">
-              <label htmlFor="auth-email" className="font-body text-label-md text-muted-slate">
-                Email Address
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="auth-email"
+                className="text-[12px] font-medium text-[var(--text-secondary)]"
+              >
+                Email
               </label>
               <input
                 id="auth-email"
@@ -202,13 +213,16 @@ export default function AuthModal({ isOpen, onClose, authUser, onAuthChange }) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="analyst@institution.com"
-                className="bg-deep-obsidian border border-hairline-border rounded-[6px] px-gutter-md py-2 text-body-md text-crisp-off-white focus:border-warm-gold focus:outline-none"
+                placeholder="name@firm.com"
+                className="fn-inset px-3 py-2 text-[13.5px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               />
             </div>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <label htmlFor="auth-password" className="font-body text-label-md text-muted-slate">
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="auth-password"
+                className="text-[12px] font-medium text-[var(--text-secondary)]"
+              >
                 Password (8+ characters)
               </label>
               <input
@@ -219,12 +233,19 @@ export default function AuthModal({ isOpen, onClose, authUser, onAuthChange }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="bg-deep-obsidian border border-hairline-border rounded-[6px] px-gutter-md py-2 text-body-md text-crisp-off-white focus:border-warm-gold focus:outline-none"
+                className="fn-inset px-3 py-2 text-[13.5px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               />
             </div>
 
             {error && (
-              <div className="rounded-sm border border-crimson bg-crimson-tint px-gutter-md py-2 font-body text-body-sm text-crimson">
+              <div
+                className="rounded px-3 py-2 text-[12.5px]"
+                style={{
+                  backgroundColor: 'var(--neg-soft)',
+                  border: '1px solid var(--neg-border)',
+                  color: 'var(--neg)',
+                }}
+              >
                 {error}
               </div>
             )}
@@ -232,13 +253,13 @@ export default function AuthModal({ isOpen, onClose, authUser, onAuthChange }) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 py-2.5 rounded-[6px] border border-warm-gold bg-gold-tint text-warm-gold font-body text-label-lg hover:bg-warm-gold hover:text-on-warm-gold transition-colors disabled:opacity-50 cursor-pointer"
+              className="mt-1 fn-btn-primary py-2.5 text-[13px] disabled:opacity-50 cursor-pointer"
             >
               {loading
-                ? 'Authenticating...'
+                ? 'Submitting...'
                 : mode === 'register'
-                ? 'Create Analyst Session'
-                : 'Sign In'}
+                ? 'Create account'
+                : 'Sign in'}
             </button>
           </form>
         )}

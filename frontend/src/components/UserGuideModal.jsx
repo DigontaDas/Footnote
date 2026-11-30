@@ -1,67 +1,73 @@
 import React from 'react';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  BarChart3,
+  Calculator,
+  FileText,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 
 const GUIDE_SECTIONS = [
   {
     step: '01',
-    icon: 'search',
-    title: 'Instant Ticker Search & Deep Linking',
+    Icon: Search,
+    title: 'Ticker Search & Permalinks',
     shortcut: '⌘K / Ctrl+K',
-    body: 'Press ⌘K anywhere or click a Quick-Launch chip (NVDA, AAPL, MSFT, AMD, TSLA) to load live quotes and SEC XBRL statements. Every view updates the URL (?ticker=NVDA&tab=dcf) so you can bookmark or share exact analyses.',
+    body: 'Press ⌘K anywhere or select a company from the coverage table to load market data and SEC XBRL financials. Each view updates the URL (?ticker=NVDA&tab=dcf) for direct sharing.',
     actionTab: 'overview',
-    actionLabel: 'Launch NVDA Overview',
+    actionLabel: 'Open NVDA Overview',
   },
   {
     step: '02',
-    icon: 'monitoring',
-    title: 'Overview, Multi-Timeframe Charts & XBRL Tables',
-    shortcut: 'LIVE 15s Sync',
-    body: 'Inspect Market Cap, Revenue TTM, Gross Margin, and Free Cash Flow. Switch chart horizons (1M · 6M · 1Y · 5Y) with overlaid volume bars, and toggle between standardized Income Statement, Balance Sheet, and Cash Flow tables.',
+    Icon: BarChart3,
+    title: 'Overview & Financial Statements',
+    shortcut: '15s Live Quote',
+    body: 'Review Market Cap, TTM Revenue, Gross Margin, and Free Cash Flow alongside 1M–5Y price charts and standardized Income Statement, Balance Sheet, and Cash Flow tables.',
     actionTab: 'overview',
-    actionLabel: 'Explore Overview',
+    actionLabel: 'View Financials',
   },
   {
     step: '03',
-    icon: 'auto_awesome',
-    title: '10-K Filing Copilot & Verbatim Source Drawer',
-    shortcut: 'Zero Hallucination',
-    body: 'Ask questions about Item 1 (Business), Item 1A (Risk Factors), or Item 7 (MD&A). Click any warm-gold [Item 1A · ¶14] pill to open the exact verbatim SEC paragraph, adjacent context, and SHA-256 verification hash.',
+    Icon: FileText,
+    title: 'Form 10-K Q&A & Source Reader',
+    shortcut: 'Inline Citations',
+    body: 'Ask questions across Item 1 (Business), Item 1A (Risk Factors), and Item 7 (MD&A). Click any inline footnote tag such as [Item 1A · ¶14] to inspect the verbatim filing paragraph and SHA-256 hash.',
     actionTab: 'copilot',
-    actionLabel: 'Open Filing Copilot',
+    actionLabel: 'Open Filings Q&A',
   },
   {
     step: '04',
-    icon: 'compare_arrows',
-    title: 'High-Speed Head-to-Head Peer Compare',
-    shortcut: '2-Stage Parallel',
-    body: 'Compare any two public companies across 8 institutional metrics with Relative Spread bars, swap Primary/Benchmark roles in 1 click, and audit side-by-side Item 1A Risk Factor divergence cards.',
+    Icon: ArrowLeftRight,
+    title: 'Side-by-Side Peer Comparison',
+    shortcut: 'Normalized TTM',
+    body: 'Benchmark any two public companies across eight operating and valuation metrics, swap companies in one click, and compare Item 1A risk disclosures side by side.',
     actionTab: 'compare',
-    actionLabel: 'Open Peer Compare',
+    actionLabel: 'Open Compare',
   },
   {
     step: '05',
-    icon: 'calculate',
-    title: 'Deterministic 5-Year DCF Valuation Lab',
-    shortcut: 'Pure Python Math',
-    body: 'Drag 5 precision sliders (Revenue Growth, Operating Margin, WACC, Terminal Growth, Tax Rate) to stress-test Implied Share Price, 5-year UFCF schedules, and the 5×5 WACC vs. Terminal Growth sensitivity matrix.',
+    Icon: Calculator,
+    title: '5-Year DCF Valuation Model',
+    shortcut: 'Deterministic Math',
+    body: 'Adjust Revenue Growth, Operating Margin, WACC, Terminal Growth, and Tax Rate to calculate implied share value, 5-year Unlevered FCF, and a 5×5 sensitivity matrix.',
     actionTab: 'dcf',
-    actionLabel: 'Open DCF Lab',
+    actionLabel: 'Open Valuation',
   },
   {
     step: '06',
-    icon: 'admin_panel_settings',
-    title: 'Admin Control Center & Analyst Sessions',
-    shortcut: 'Passcode: footnote-admin-2026',
-    body: 'Open the Admin tab to monitor live cache hit ratios & latency, switch LLM providers/models on the fly, tune guest/analyst rate limits, evict SQLite cache namespaces, or force-reindex ChromaDB tickers.',
+    Icon: SlidersHorizontal,
+    title: 'System Administration',
+    shortcut: 'footnote-admin-2026',
+    body: 'Monitor cache hit ratios and request latency, switch model providers, adjust rate limits, clear SQLite cache namespaces, or re-index ChromaDB 10-K filings.',
     actionTab: 'admin',
-    actionLabel: 'Open Admin Center',
+    actionLabel: 'Open Admin',
   },
 ];
 
-export default function UserGuideModal({
-  isOpen,
-  onClose,
-  onJumpToModule,
-}) {
+export default function UserGuideModal({ isOpen, onClose, onJumpToModule }) {
   if (!isOpen) return null;
 
   return (
@@ -69,86 +75,89 @@ export default function UserGuideModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="guide-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-6 overflow-y-auto"
     >
-      <div className="w-full max-w-4xl glass-card rounded-[8px] p-5 sm:p-gutter-xl shadow-2xl my-auto max-h-[90vh] flex flex-col">
-        <header className="flex items-center justify-between gap-4 pb-gutter-md border-b border-white/10 shrink-0">
+      <div
+        className="w-full max-w-4xl fn-surface p-5 sm:p-7 my-auto max-h-[90vh] flex flex-col"
+        style={{ boxShadow: 'var(--shadow-pop)' }}
+      >
+        <header className="flex items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)] shrink-0">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-warm-gold">
-                menu_book
-              </span>
-              <span className="font-mono text-mono-sm uppercase tracking-widest text-warm-gold">
-                Interactive Operator Manual
-              </span>
-            </div>
+            <span className="font-mono-num text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Documentation
+            </span>
             <h2
               id="guide-modal-title"
-              className="mt-1 font-display text-2xl sm:text-3xl text-crisp-off-white"
+              className="mt-0.5 font-editorial text-[24px] sm:text-[28px] text-[var(--text-primary)]"
             >
-              How to Use the Footnote Terminal
+              Using Footnote
             </h2>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close User Guide"
-            className="p-1.5 rounded-sm glass-well text-muted-slate hover:text-crisp-off-white cursor-pointer"
+            aria-label="Close documentation"
+            className="fn-btn-secondary p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
+            <X className="h-4 w-4" strokeWidth={1.6} />
           </button>
         </header>
 
-        <div className="mt-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-md overflow-y-auto pr-1">
-          {GUIDE_SECTIONS.map((sec) => (
-            <article
-              key={sec.step}
-              className="glass-well rounded-[6px] p-gutter-md flex flex-col justify-between gap-3 border border-white/10 hover:border-warm-gold/45 transition-colors"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-warm-gold font-semibold">
-                    <span className="material-symbols-outlined text-[15px]">{sec.icon}</span>
-                    STEP {sec.step}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-sm bg-gold-tint/80 border border-warm-gold/30 font-mono text-[10px] text-warm-gold">
-                    {sec.shortcut}
-                  </span>
+        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 overflow-y-auto pr-1">
+          {GUIDE_SECTIONS.map((sec) => {
+            const IconComp = sec.Icon;
+            return (
+              <article
+                key={sec.step}
+                className="fn-inset p-4 flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono-num text-[11.5px] font-medium text-[var(--text-secondary)]">
+                      <IconComp className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      <span>{sec.step}</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono-num text-[10.5px] text-[var(--text-muted)]">
+                      {sec.shortcut}
+                    </span>
+                  </div>
+                  <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                    {sec.title}
+                  </h3>
+                  <p className="mt-1 text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                    {sec.body}
+                  </p>
                 </div>
-                <h3 className="font-headline text-headline-sm text-crisp-off-white">{sec.title}</h3>
-                <p className="mt-1.5 font-body text-body-sm text-muted-slate leading-relaxed">
-                  {sec.body}
-                </p>
-              </div>
 
-              <div className="pt-2 border-t border-white/[0.06] flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onJumpToModule && onJumpToModule(sec.actionTab);
-                    onClose();
-                  }}
-                  className="inline-flex items-center gap-1 font-mono text-mono-sm text-warm-gold hover:underline cursor-pointer"
-                >
-                  <span>{sec.actionLabel}</span>
-                  <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                </button>
-              </div>
-            </article>
-          ))}
+                <div className="pt-2.5 border-t border-[var(--border-subtle)] flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onJumpToModule && onJumpToModule(sec.actionTab);
+                      onClose();
+                    }}
+                    className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--text-primary)] hover:underline cursor-pointer"
+                  >
+                    <span>{sec.actionLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
-        <footer className="mt-gutter-lg pt-gutter-md border-t border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <span className="font-mono text-mono-sm text-muted-slate">
-            Tip: Hover over any ticker chip to pre-warm its SEC &amp; market cache before clicking.
+        <footer className="mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <span className="text-[12px] text-[var(--text-muted)]">
+            Use the sun/moon icon in the header or footer to switch between Light and Dark themes.
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-gutter-lg py-2 rounded-[6px] border border-warm-gold bg-gold-tint text-warm-gold font-body text-label-lg hover:bg-warm-gold hover:text-on-warm-gold transition-colors cursor-pointer"
+            className="fn-btn-primary px-4 py-1.5 text-[12.5px] cursor-pointer"
           >
-            Got It
+            Done
           </button>
         </footer>
       </div>

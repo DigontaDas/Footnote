@@ -1,12 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUp, FileCheck2, FileText, Loader2 } from 'lucide-react';
 import { askCompanyFiling, formatCitationPillLabel } from '../lib/api';
 import CitationText from './CitationText';
 
 const STARTER_CHIPS = [
-  { label: 'Top supply chain & concentration risks', prompt: 'What are the top 3 supply chain and customer concentration risks?' },
-  { label: 'Summarize MD&A outlook', prompt: "Summarize management's revenue outlook and operating trends in MD&A" },
-  { label: 'International revenue breakdown', prompt: 'How much revenue comes from international markets and geographic regions?' },
-  { label: 'R&D & competitive threats', prompt: 'What R&D investments and competitive threats are disclosed in the 10-K?' },
+  {
+    label: 'Supply chain & concentration risks',
+    prompt: 'What are the top 3 supply chain and customer concentration risks?',
+  },
+  {
+    label: 'MD&A revenue & margin drivers',
+    prompt: "Summarize management's revenue outlook and operating trends in MD&A",
+  },
+  {
+    label: 'Geographic revenue mix',
+    prompt: 'How much revenue comes from international markets and geographic regions?',
+  },
+  {
+    label: 'R&D & competition',
+    prompt: 'What R&D investments and competitive threats are disclosed in the 10-K?',
+  },
 ];
 
 export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsureIngested }) {
@@ -15,7 +28,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
   const [asking, setAsking] = useState(false);
   const [selectedCitation, setSelectedCitation] = useState(null);
   const [activeCitationsPool, setActiveCitationsPool] = useState([]);
-  const [mobilePane, setMobilePane] = useState('chat'); // 'chat' | 'source' for <1024px devices
+  const [mobilePane, setMobilePane] = useState('chat'); // 'chat' | 'source'
   const chatEndRef = useRef(null);
 
   useEffect(() => {
@@ -63,7 +76,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
         ...prev,
         {
           role: 'assistant',
-          answer: `## Filing Interrogation Error\n\n${err.message || 'Unable to interrogate SEC 10-K filing.'}`,
+          answer: `## Filing Query Error\n\n${err.message || 'Unable to query Form 10-K filing.'}`,
           citations: [],
         },
       ]);
@@ -85,106 +98,98 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
     : 'Latest Form 10-K';
 
   return (
-    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto flex flex-col lg:grid lg:grid-cols-[60fr_40fr] border-x border-white/10 glass-card rounded-none">
+    <main className="flex-1 w-full max-w-[1320px] mx-auto flex flex-col lg:grid lg:grid-cols-[60fr_40fr] border-x border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       {/* Mobile / Tablet Pane Switcher (<1024px) */}
-      <div className="lg:hidden grid grid-cols-2 p-2 gap-2 border-b border-white/10 bg-[#0A0C11]/90 sticky top-[104px] z-20">
+      <div className="lg:hidden grid grid-cols-2 p-2 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
         <button
           type="button"
           onClick={() => setMobilePane('chat')}
-          className={`py-2 rounded-sm font-mono text-mono-sm transition-colors cursor-pointer ${
+          className={`py-2 rounded-[5px] text-[12.5px] font-medium transition-colors cursor-pointer ${
             mobilePane === 'chat'
-              ? 'bg-gold-tint border border-warm-gold text-warm-gold font-semibold'
-              : 'glass-well text-muted-slate'
+              ? 'fn-btn-primary'
+              : 'fn-inset text-[var(--text-secondary)]'
           }`}
         >
-          Research Chat
+          Filing Q&amp;A
         </button>
         <button
           type="button"
           onClick={() => setMobilePane('source')}
-          className={`py-2 rounded-sm font-mono text-mono-sm transition-colors cursor-pointer ${
+          className={`py-2 rounded-[5px] text-[12.5px] font-medium transition-colors cursor-pointer ${
             mobilePane === 'source'
-              ? 'bg-gold-tint border border-warm-gold text-warm-gold font-semibold'
-              : 'glass-well text-muted-slate'
+              ? 'fn-btn-primary'
+              : 'fn-inset text-[var(--text-secondary)]'
           }`}
         >
-          Verbatim Source {selectedCitation ? `(¶${selectedCitation.paragraph_num})` : ''}
+          Source Excerpt {selectedCitation ? `(¶${selectedCitation.paragraph_num})` : ''}
         </button>
       </div>
 
-      {/* Left Pane (60%): Research Chat */}
+      {/* Left Pane (60%): Filing Q&A */}
       <section
-        aria-label="AI Filing Research Chat"
+        aria-label="SEC Form 10-K Q&A"
         className={`${
           mobilePane === 'source' ? 'hidden lg:flex' : 'flex'
-        } flex-col bg-[#08090C]/70 h-[calc(100vh-145px)] lg:h-[calc(100vh-65px)] min-h-[540px] lg:min-h-[680px]`}
+        } flex-col bg-[var(--bg-surface)] h-[calc(100vh-145px)] lg:h-[calc(100vh-57px)] min-h-[540px] lg:min-h-[660px]`}
       >
-        {/* Top Subtle Status Bar */}
-        <div className="shrink-0 px-4 sm:px-gutter-xl py-gutter-md border-b border-white/10 flex items-center justify-between gap-gutter-md bg-[#0A0C11]/80">
-          <div className="flex items-center gap-gutter-sm">
+        {/* Status Bar */}
+        <div className="shrink-0 px-4 sm:px-6 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--bg-subtle)]/55">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`w-1.5 h-1.5 rounded-full inline-block ${
-                ingestState.loading ? 'bg-warm-gold animate-pulse' : 'bg-emerald'
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                ingestState.loading ? 'animate-pulse' : ''
               }`}
+              style={{
+                backgroundColor: ingestState.loading ? 'var(--accent)' : 'var(--pos)',
+              }}
               aria-hidden="true"
             />
-            <p className="font-mono text-mono-sm text-muted-slate tabular-nums">
+            <p className="font-mono-num text-[12px] text-[var(--text-secondary)] truncate">
               {ingestState.loading
-                ? `Indexing ${ticker} Form 10-K sections (Item 1, Item 1A, Item 7) into ChromaDB...`
-                : `Indexed: ${ticker} Form 10-K (${filingYearLabel}) · ${
+                ? `Indexing ${ticker} Form 10-K (Item 1, Item 1A, Item 7)...`
+                : `${ticker} Form 10-K · ${filingYearLabel} · ${
                     ingestState.chunkCount || '—'
-                  } verifiable passages`}
+                  } indexed paragraphs`}
             </p>
           </div>
-          <span className="font-body text-label-sm text-muted-slate uppercase tracking-wider">
+          <span className="font-mono-num text-[11px] text-[var(--text-muted)] shrink-0">
             SEC EDGAR
           </span>
         </div>
 
-        {/* Chat Conversation Area */}
-        <div className="flex-1 min-h-0 px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl overflow-y-auto">
+        {/* Conversation Body */}
+        <div className="flex-1 min-h-0 px-4 sm:px-6 py-6 flex flex-col gap-6 overflow-y-auto">
           {ingestState.loading && messages.length === 0 && (
-            <div className="bg-elevated-charcoal border border-hairline-border rounded-[6px] p-gutter-lg space-y-3">
-              <div className="flex items-center gap-gutter-sm">
-                <span className="material-symbols-outlined text-[16px] text-warm-gold" aria-hidden="true">
-                  auto_awesome
-                </span>
-                <span className="font-mono text-mono-sm text-warm-gold uppercase tracking-wider">
-                  First-Time 10-K Ingestion Active
+            <div className="fn-inset p-4 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--text-secondary)]" />
+                <span className="font-mono-num text-[12px] text-[var(--text-primary)] font-medium">
+                  Indexing Form 10-K
                 </span>
               </div>
-              <p className="font-body text-body-sm text-muted-slate">
-                Fetching official SEC EDGAR Form 10-K for {overview?.company_name || ticker} and
-                chunking verifiable paragraphs...
+              <p className="text-[13px] text-[var(--text-secondary)]">
+                Downloading {overview?.company_name || ticker}&apos;s latest 10-K from SEC EDGAR and
+                splitting sections into numbered paragraphs.
               </p>
-              <div className="space-y-2 pt-1">
-                <div className="h-3 w-4/5 rounded-sm bg-surface-subtle skeleton-shimmer" />
-                <div className="h-3 w-2/3 rounded-sm bg-surface-subtle skeleton-shimmer" />
-              </div>
             </div>
           )}
 
           {messages.length === 0 && !ingestState.loading && (
-            <article className="flex flex-col gap-gutter-md max-w-2xl my-auto">
-              <header className="flex items-center gap-gutter-sm">
-                <span className="material-symbols-outlined text-[16px] text-warm-gold" aria-hidden="true">
-                  auto_awesome
-                </span>
-                <span className="font-body text-label-md text-warm-gold uppercase tracking-wider">
-                  Footnote Copilot · Grounded 10-K Terminal
-                </span>
-              </header>
-              <h2 className="font-display text-headline-lg text-crisp-off-white">
-                Interrogate {overview?.company_name || ticker}&apos;s Official Form 10-K
-              </h2>
-              <p className="font-body text-body-md text-muted-slate leading-relaxed">
-                Ask any fundamental research question across <strong className="text-crisp-off-white">Item 1 (Business)</strong>,{' '}
-                <strong className="text-crisp-off-white">Item 1A (Risk Factors)</strong>, or{' '}
-                <strong className="text-crisp-off-white">Item 7 (MD&amp;A)</strong>. Every factual statement is anchored inline with a{' '}
-                <span className="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-warm-gold font-mono text-mono-sm text-warm-gold">
-                  [Item 1A · ¶14]
-                </span>{' '}
-                pill linked directly to the verbatim filing reader on the right.
+            <article className="flex flex-col gap-3 max-w-xl my-auto">
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-mono-num text-[var(--text-muted)]">
+                <FileText className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>Form 10-K Research</span>
+              </div>
+              <h1 className="font-editorial text-[26px] sm:text-[30px] leading-snug font-normal text-[var(--text-primary)]">
+                Ask questions directly against {overview?.company_name || ticker}&apos;s Form 10-K.
+              </h1>
+              <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                Covers <strong className="text-[var(--text-primary)] font-medium">Item 1 (Business)</strong>,{' '}
+                <strong className="text-[var(--text-primary)] font-medium">Item 1A (Risk Factors)</strong>, and{' '}
+                <strong className="text-[var(--text-primary)] font-medium">Item 7 (MD&amp;A)</strong>. Click any
+                inline footnote tag such as{' '}
+                <span className="fn-cite-pill cursor-default">Item 1A · ¶14</span> to read the
+                verbatim paragraph on the right.
               </p>
             </article>
           )}
@@ -192,30 +197,26 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
           {messages.map((msg, idx) =>
             msg.role === 'user' ? (
               <div key={idx} className="flex justify-end">
-                <div className="max-w-xl glass-card rounded-[6px] px-gutter-lg py-gutter-md">
-                  <div className="flex items-center justify-between gap-gutter-md mb-gutter-xs">
-                    <span className="font-body text-label-sm text-muted-slate uppercase tracking-wider">
-                      Analyst Query
+                <div className="max-w-xl fn-inset px-4 py-3">
+                  <div className="flex items-center justify-between gap-4 mb-1">
+                    <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
+                      Question
                     </span>
-                    <span className="font-mono text-mono-sm text-muted-slate tabular-nums">
+                    <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                       {msg.timestamp}
                     </span>
                   </div>
-                  <p className="font-body text-body-md text-crisp-off-white">{msg.content}</p>
+                  <p className="text-[13.5px] text-[var(--text-primary)]">{msg.content}</p>
                 </div>
               </div>
             ) : (
-              <article key={idx} className="flex flex-col gap-gutter-md max-w-2xl">
-                <header className="flex items-center gap-gutter-sm">
-                  <span
-                    className="material-symbols-outlined text-[16px] text-warm-gold"
-                    aria-hidden="true"
-                  >
-                    auto_awesome
-                  </span>
-                  <span className="font-body text-label-md text-warm-gold uppercase tracking-wider">
-                    Footnote Copilot · Verified Synthesis
-                  </span>
+              <article
+                key={idx}
+                className="flex flex-col gap-2.5 max-w-2xl pb-4 border-b border-[var(--border-subtle)] last:border-b-0"
+              >
+                <header className="flex items-center gap-1.5 text-[11.5px] font-mono-num text-[var(--text-muted)]">
+                  <FileCheck2 className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.6} />
+                  <span>10-K Filing Note · {msg.citations?.length || 0} cited passages</span>
                 </header>
 
                 <CitationText
@@ -229,36 +230,29 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
           )}
 
           {asking && (
-            <div className="flex flex-col gap-gutter-sm max-w-xl">
-              <div className="flex items-center gap-gutter-sm">
-                <span
-                  className="material-symbols-outlined text-[16px] text-warm-gold animate-spin"
-                  aria-hidden="true"
-                >
-                  progress_activity
-                </span>
-                <span className="font-mono text-mono-sm text-warm-gold">
-                  Retrieving top {ticker} 10-K passages &amp; verifying inline citations...
-                </span>
+            <div className="flex flex-col gap-2.5 max-w-xl">
+              <div className="flex items-center gap-2 text-[12px] font-mono-num text-[var(--text-secondary)]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Searching {ticker} Form 10-K paragraphs...</span>
               </div>
-              <div className="h-3 w-11/12 rounded-sm bg-elevated-charcoal skeleton-shimmer" />
-              <div className="h-3 w-3/4 rounded-sm bg-elevated-charcoal skeleton-shimmer" />
+              <div className="h-3 w-11/12 rounded skeleton-shimmer" />
+              <div className="h-3 w-3/4 rounded skeleton-shimmer" />
             </div>
           )}
 
           <div ref={chatEndRef} />
         </div>
 
-        {/* Bottom Input Bar with Starter Prompt Chips */}
-        <div className="px-4 sm:px-gutter-xl py-gutter-lg border-t border-hairline-border bg-deep-obsidian flex flex-col gap-gutter-md">
-          <div className="flex flex-wrap items-center gap-gutter-sm" aria-label="Suggested filing prompts">
+        {/* Input & Starter Questions */}
+        <div className="px-4 sm:px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Starter filing questions">
             {STARTER_CHIPS.map((chip) => (
               <button
                 key={chip.label}
                 type="button"
                 disabled={asking}
                 onClick={() => handleSendQuestion(chip.prompt)}
-                className="px-gutter-md py-1 rounded-sm bg-elevated-charcoal border border-hairline-border font-body text-label-md text-muted-slate hover:text-crisp-off-white hover:border-warm-gold transition-colors duration-120 disabled:opacity-50 cursor-pointer"
+                className="fn-btn-secondary px-2.5 py-1 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
               >
                 {chip.label}
               </button>
@@ -270,7 +264,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
               e.preventDefault();
               handleSendQuestion();
             }}
-            className="flex items-center gap-gutter-sm bg-elevated-charcoal border border-hairline-border rounded-[6px] px-gutter-md py-gutter-sm focus-within:border-warm-gold transition-colors duration-120"
+            className="flex items-center gap-2 fn-surface px-3 py-1.5 focus-within:border-[var(--border-strong)] transition-colors"
           >
             <label htmlFor="copilot-input" className="sr-only">
               Ask a question about {ticker} Form 10-K
@@ -281,94 +275,85 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               disabled={asking}
-              placeholder={`Interrogate ${ticker} 10-K footnotes, risk factors, or segment disclosures...`}
-              className="flex-1 bg-transparent border-0 py-0.5 text-body-md text-crisp-off-white placeholder:text-muted-slate focus:outline-none font-body"
+              placeholder={`Ask about ${ticker}'s business, risk factors, or MD&A...`}
+              className="flex-1 bg-transparent border-0 py-1 text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={!inputVal.trim() || asking}
-              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-warm-gold bg-gold-tint text-warm-gold font-body text-label-md hover:bg-warm-gold hover:text-on-warm-gold transition-colors duration-120 disabled:opacity-45 shrink-0 cursor-pointer"
+              className="fn-btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-[12.5px] disabled:opacity-40 shrink-0 cursor-pointer"
             >
-              <span>Ask Filing</span>
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                arrow_upward
-              </span>
+              <span>Ask</span>
+              <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.8} />
             </button>
           </form>
         </div>
       </section>
 
-      {/* Right Pane (40%): Source Verification Drawer */}
+      {/* Right Pane (40%): Verbatim Source Excerpt Reader */}
       <aside
-        aria-label="Source Verification Drawer"
+        aria-label="Source Excerpt Reader"
         className={`${
           mobilePane === 'chat' ? 'hidden lg:flex' : 'flex'
-        } flex-col bg-[#0F1219]/85 border-t lg:border-t-0 lg:border-l border-white/10 min-h-[520px]`}
+        } flex-col bg-[var(--bg-subtle)]/40 border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] min-h-[520px]`}
       >
-        {/* Drawer Header */}
-        <header className="px-gutter-lg py-gutter-md border-b border-white/10 flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="flex items-center gap-gutter-sm">
-            <span className="material-symbols-outlined text-[16px] text-warm-gold" aria-hidden="true">
-              verified
-            </span>
-            <h2 className="font-body text-label-md text-crisp-off-white uppercase tracking-wider">
-              VERBATIM FILING SOURCE
+        <header className="px-5 py-2.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-subtle)]/55">
+          <div className="flex items-center gap-1.5">
+            <FileCheck2 className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.6} />
+            <h2 className="text-[12px] font-medium uppercase tracking-wider text-[var(--text-primary)]">
+              Source Excerpt
             </h2>
           </div>
 
-          <span className="px-gutter-sm py-0.5 rounded-sm bg-gold-tint border border-hairline-border font-mono text-mono-sm text-warm-gold">
+          <span className="font-mono-num text-[11.5px] text-[var(--text-secondary)]">
             {selectedCitation
-              ? `10-K · ${selectedCitation.section || 'Section'} · Paragraph ${
-                  selectedCitation.paragraph_num ?? '—'
-                }`
-              : `10-K · Awaiting Selection`}
+              ? `${selectedCitation.section || 'Form 10-K'} · ¶${selectedCitation.paragraph_num ?? '—'}`
+              : 'No citation selected'}
           </span>
         </header>
 
-        {/* Refined Dark-Mode SEC Document Reader */}
-        <div className="flex-1 p-gutter-lg flex flex-col justify-between gap-gutter-lg overflow-y-auto">
+        <div className="flex-1 p-5 flex flex-col justify-between gap-5 overflow-y-auto">
           {selectedCitation ? (
-            <div className="flex flex-col gap-gutter-lg">
-              <div className="glass-well rounded-[6px] p-gutter-lg flex flex-col gap-gutter-md">
-                {/* Filing Page Metadata */}
-                <div className="flex items-center justify-between border-b border-hairline-border pb-gutter-sm">
-                  <span className="font-mono text-mono-sm text-muted-slate uppercase">
-                    {overview?.company_name || ticker} · FORM 10-K · {selectedCitation.filing_date || ''}
+            <div className="flex flex-col gap-5">
+              <div className="fn-surface p-5 flex flex-col gap-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5 font-mono-num text-[11.5px] text-[var(--text-muted)]">
+                  <span>
+                    {overview?.company_name || ticker} · Form 10-K · {selectedCitation.filing_date || ''}
                   </span>
-                  <span className="font-mono text-mono-sm text-muted-slate tabular-nums">
-                    ¶{selectedCitation.paragraph_num}
-                  </span>
+                  <span>¶{selectedCitation.paragraph_num}</span>
                 </div>
 
-                {/* Preceding Context Paragraph (if present in 10-K) */}
                 {selectedCitation.context_before && (
-                  <p className="font-body text-body-sm text-muted-slate leading-relaxed">
+                  <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
                     {selectedCitation.context_before}
                   </p>
                 )}
 
-                {/* Exact Cited Passage with Warm-Gold 15% Tint & Vertical Gold Left-Accent Bar */}
-                <blockquote className="border-l-2 border-warm-gold bg-warm-gold/15 px-gutter-md py-gutter-md rounded-r-sm">
-                  <p className="font-body text-body-md text-crisp-off-white leading-relaxed">
+                <blockquote
+                  className="px-3.5 py-3 rounded-r-[4px]"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderLeft: '2px solid var(--accent)',
+                  }}
+                >
+                  <p className="text-[13.5px] text-[var(--text-primary)] leading-relaxed">
                     &ldquo;{selectedCitation.excerpt}&rdquo;
                   </p>
                 </blockquote>
 
-                {/* Following Context Paragraph (if present in 10-K) */}
                 {selectedCitation.context_after && (
-                  <p className="font-body text-body-sm text-muted-slate leading-relaxed">
+                  <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
                     {selectedCitation.context_after}
                   </p>
                 )}
               </div>
 
-              {/* Passage Switcher Strip */}
               {activeCitationsPool.length > 1 && (
-                <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-body text-label-sm uppercase tracking-wider text-muted-slate">
-                    Retrieved 10-K Passages
+                <div className="flex flex-col gap-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                    Cited paragraphs in this answer
                   </span>
-                  <div className="flex flex-wrap gap-gutter-xs">
+                  <div className="flex flex-wrap gap-1.5">
                     {activeCitationsPool.map((cit) => {
                       const active = cit.chunk_id === selectedCitation.chunk_id;
                       return (
@@ -376,13 +361,9 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
                           key={cit.chunk_id}
                           type="button"
                           onClick={() => setSelectedCitation(cit)}
-                          className={`px-gutter-sm py-0.5 rounded-sm font-mono text-mono-sm transition-colors duration-120 cursor-pointer ${
-                            active
-                              ? 'bg-warm-gold border border-warm-gold text-on-warm-gold font-semibold'
-                              : 'bg-deep-obsidian border border-hairline-border text-warm-gold hover:border-warm-gold'
-                          }`}
+                          className={`fn-cite-pill ${active ? 'fn-cite-pill-active' : ''}`}
                         >
-                          [{formatCitationPillLabel(cit.chunk_id)}]
+                          {formatCitationPillLabel(cit.chunk_id)}
                         </button>
                       );
                     })}
@@ -391,28 +372,23 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
               )}
             </div>
           ) : (
-            <div className="my-auto bg-deep-obsidian border border-hairline-border rounded-[6px] p-gutter-lg text-center flex flex-col items-center gap-gutter-sm">
-              <span className="material-symbols-outlined text-[24px] text-warm-gold" aria-hidden="true">
-                verified
-              </span>
-              <h3 className="font-display text-headline-lg text-crisp-off-white">
-                Verbatim SEC Document Reader
+            <div className="my-auto fn-surface p-6 text-center flex flex-col items-center gap-2">
+              <FileText className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <h3 className="font-editorial text-[20px] text-[var(--text-primary)]">
+                Form 10-K Document Reader
               </h3>
-              <p className="font-body text-body-sm text-muted-slate max-w-xs leading-relaxed">
-                Submit a query or select a starter prompt on the left. Click any gold citation pill
-                to inspect the exact paragraph and surrounding 10-K context here.
+              <p className="text-[13px] text-[var(--text-secondary)] max-w-xs leading-relaxed">
+                Ask a question on the left and click any footnote reference tag to inspect the exact
+                paragraph and surrounding filing text.
               </p>
             </div>
           )}
 
-          {/* Passage Verification Footer */}
-          <div className="flex items-center justify-between px-gutter-xs text-muted-slate border-t border-hairline-border pt-gutter-sm">
-            <span className="font-mono text-mono-sm text-muted-slate tabular-nums">
-              {selectedCitation?.sha256 ? `SHA-256: ${selectedCitation.sha256}` : 'SEC EDGAR XBRL / 10-K'}
+          <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono-num">
+              {selectedCitation?.sha256 ? `SHA-256: ${selectedCitation.sha256}` : 'SEC EDGAR Form 10-K'}
             </span>
-            <span className="font-body text-label-sm text-muted-slate">
-              Click any gold citation pill to inspect source
-            </span>
+            <span>Verbatim filing text</span>
           </div>
         </div>
       </aside>

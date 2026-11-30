@@ -2,8 +2,7 @@ import React from 'react';
 import { formatCitationPillLabel } from '../lib/api';
 
 /**
- * Renders institutional Markdown text with inline `[CHUNK_ID]` tokens styled as
- * Footnote warm-gold citation pills (`[Item 1A · ¶14]`).
+ * Renders grounded Markdown with clean academic/SEC footnote tags (`[Item 1A · ¶14]`).
  */
 export default function CitationText({
   text,
@@ -27,7 +26,7 @@ export default function CitationText({
     return tokens.map((tok, idx) => {
       if (tok.startsWith('**') && tok.endsWith('**')) {
         return (
-          <strong key={`${keyPrefix}-b-${idx}`} className="font-headline text-headline-sm text-crisp-off-white">
+          <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-[var(--text-primary)]">
             {tok.slice(2, -2)}
           </strong>
         );
@@ -36,7 +35,7 @@ export default function CitationText({
         return (
           <code
             key={`${keyPrefix}-c-${idx}`}
-            className="font-mono text-mono-sm rounded-sm bg-surface-subtle px-1.5 py-0.5 text-warm-gold"
+            className="font-mono-num rounded px-1.5 py-0.5 text-[12px] bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
           >
             {tok.slice(1, -1)}
           </code>
@@ -60,14 +59,10 @@ export default function CitationText({
             key={`${lineKey}-cit-${i}`}
             type="button"
             onClick={() => onSelectCitation && onSelectCitation(matched || { chunk_id: chunkId })}
-            title={matched ? `${matched.section} — Click to inspect verbatim SEC filing passage` : chunkId}
-            className={`mx-1 inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm font-mono text-mono-sm transition-colors duration-120 cursor-pointer align-baseline ${
-              isSelected
-                ? 'bg-warm-gold border border-warm-gold text-on-warm-gold font-semibold'
-                : 'bg-gold-tint border border-hairline-border text-warm-gold hover:border-warm-gold hover:bg-warm-gold hover:text-on-warm-gold'
-            }`}
+            title={matched ? `${matched.section} — View verbatim SEC passage` : chunkId}
+            className={`mx-1 align-baseline fn-cite-pill ${isSelected ? 'fn-cite-pill-active' : ''}`}
           >
-            <span>[{label}]</span>
+            <span>{label}</span>
           </button>
         );
       }
@@ -88,7 +83,7 @@ export default function CitationText({
       elements.push(
         <ul
           key={`ul-${key}`}
-          className="flex flex-col gap-gutter-md pl-gutter-md border-l border-hairline-border my-2"
+          className="flex flex-col gap-3 pl-4 border-l border-[var(--border-subtle)] my-2"
         >
           {listBuffer}
         </ul>
@@ -109,7 +104,7 @@ export default function CitationText({
       elements.push(
         <h3
           key={`h3-${idx}`}
-          className="font-headline text-headline-md text-crisp-off-white mt-2"
+          className="text-[15px] font-semibold text-[var(--text-primary)] mt-2"
         >
           {trimmed.slice(4)}
         </h3>
@@ -122,7 +117,7 @@ export default function CitationText({
       elements.push(
         <h2
           key={`h2-${idx}`}
-          className="font-display text-headline-lg text-crisp-off-white text-balance"
+          className="font-editorial text-[22px] leading-snug font-medium text-[var(--text-primary)]"
         >
           {trimmed.slice(3)}
         </h2>
@@ -133,7 +128,7 @@ export default function CitationText({
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || /^\d+\.\s+/.test(trimmed)) {
       const content = trimmed.replace(/^(-|\*|\d+\.)\s+/, '');
       listBuffer.push(
-        <li key={`li-${idx}`} className="font-body text-body-md text-muted-slate leading-relaxed">
+        <li key={`li-${idx}`} className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
           {renderWithCitations(content, `li-${idx}`)}
         </li>
       );
@@ -144,7 +139,10 @@ export default function CitationText({
 
     if (trimmed.startsWith('*') && trimmed.endsWith('*') && !trimmed.startsWith('**')) {
       elements.push(
-        <p key={`note-${idx}`} className="mt-2 pt-2 border-t border-hairline-border font-body text-label-sm text-muted-slate">
+        <p
+          key={`note-${idx}`}
+          className="mt-2 pt-2 border-t border-[var(--border-subtle)] text-[12px] text-[var(--text-muted)]"
+        >
           {renderInlineFormatting(trimmed.slice(1, -1), `note-${idx}`)}
         </p>
       );
@@ -152,7 +150,7 @@ export default function CitationText({
     }
 
     elements.push(
-      <p key={`p-${idx}`} className="font-body text-body-md text-crisp-off-white leading-relaxed">
+      <p key={`p-${idx}`} className="text-[14px] text-[var(--text-primary)] leading-relaxed">
         {renderWithCitations(trimmed, `p-${idx}`)}
       </p>
     );
@@ -160,5 +158,5 @@ export default function CitationText({
 
   flushList('final');
 
-  return <div className="flex flex-col gap-gutter-md">{elements}</div>;
+  return <div className="flex flex-col gap-3">{elements}</div>;
 }

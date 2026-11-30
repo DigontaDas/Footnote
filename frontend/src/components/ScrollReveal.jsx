@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 /**
- * Hardware-accelerated scroll-reveal wrapper using IntersectionObserver.
- * Smoothly elevates cards, charts, and sections with subtle 3D depth as the user scrolls.
+ * Scroll-reveal wrapper (IntersectionObserver).
+ * Sections rise into place with a subtle 3D tilt as they enter the viewport.
  */
 export default function ScrollReveal({
   children,
   delay = 0,
   direction = 'up',
-  distance = 26,
+  distance = 24,
   className = '',
   as: Component = 'div',
 }) {
@@ -17,17 +17,16 @@ export default function ScrollReveal({
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
+    if (!node) return undefined;
 
-    // Respect reduced-motion accessibility setting immediately
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setVisible(true);
-      return;
+      return undefined;
     }
 
     if (typeof IntersectionObserver === 'undefined') {
       setVisible(true);
-      return;
+      return undefined;
     }
 
     const observer = new IntersectionObserver(
@@ -39,10 +38,7 @@ export default function ScrollReveal({
           }
         });
       },
-      {
-        threshold: 0.07,
-        rootMargin: '0px 0px -32px 0px',
-      }
+      { threshold: 0.07, rootMargin: '0px 0px -32px 0px' }
     );
 
     observer.observe(node);
@@ -55,7 +51,7 @@ export default function ScrollReveal({
   } else if (direction === 'right') {
     hiddenTransform = `perspective(900px) translate3d(${distance}px, 0, 0) rotateY(3deg)`;
   } else if (direction === 'scale') {
-    hiddenTransform = `perspective(900px) scale3d(0.96, 0.96, 1) translate3d(0, 16px, 0)`;
+    hiddenTransform = 'perspective(900px) scale3d(0.96, 0.96, 1) translate3d(0, 16px, 0)';
   }
 
   return (
@@ -64,7 +60,8 @@ export default function ScrollReveal({
       className={className}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible ? 'perspective(900px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)' : hiddenTransform,
+        // Drop the transform once revealed so sticky/fixed children behave normally
+        transform: visible ? 'none' : hiddenTransform,
         transition: `opacity 620ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform 680ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`,
         willChange: visible ? 'auto' : 'opacity, transform',
       }}

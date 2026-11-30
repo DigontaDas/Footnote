@@ -1,11 +1,35 @@
 import React, { useEffect, useRef } from 'react';
 
 /**
- * Interactive 60fps Gold & Obsidian Dust Particle Scatter Canvas (`ParticleField.jsx`).
- * - Responds to mouse hover / touch swipe with radial scatter repulsion physics.
- * - Clicking / tapping triggers an energetic radial scatter shockwave.
- * - Automatically scales particle count for mobile viewports and pauses when hidden.
+ * Interactive particle scatter canvas for the home page.
+ * - Motes drift and link into faint constellations.
+ * - Cursor / touch pushes nearby motes away; click or tap sends a radial burst.
+ * - Palette follows the active theme (brass on obsidian, ochre/ink on paper).
+ * - Fewer motes on mobile; paused when the tab is hidden; off for reduced-motion users.
  */
+const PALETTES = {
+  dark: {
+    dots: [
+      'rgba(212, 175, 55, 0.78)',
+      'rgba(245, 220, 130, 0.62)',
+      'rgba(139, 146, 165, 0.42)',
+      'rgba(16, 185, 129, 0.34)',
+    ],
+    link: [212, 175, 55],
+    linkAlpha: 0.14,
+  },
+  light: {
+    dots: [
+      'rgba(148, 98, 16, 0.55)',
+      'rgba(212, 175, 55, 0.6)',
+      'rgba(17, 19, 23, 0.28)',
+      'rgba(6, 118, 71, 0.28)',
+    ],
+    link: [148, 98, 16],
+    linkAlpha: 0.12,
+  },
+};
+
 export default function ParticleField() {
   const canvasRef = useRef(null);
 
@@ -24,21 +48,14 @@ export default function ParticleField() {
     let width = 0;
     let height = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const pointer = {
-      x: -9999,
-      y: -9999,
-      active: false,
-    };
-
+    let linkDist = 112;
     let particles = [];
+    const pointer = { x: -9999, y: -9999, active: false };
 
-    const PALETTE = [
-      'rgba(212, 175, 55, 0.78)',  // warm-gold
-      'rgba(245, 220, 130, 0.68)', // champagne highlight
-      'rgba(139, 146, 165, 0.42)', // muted slate
-      'rgba(16, 185, 129, 0.35)',  // subtle emerald accent
-    ];
+    const currentPalette = () =>
+      document.documentElement.getAttribute('data-theme') === 'light'
+        ? PALETTES.light
+        : PALETTES.dark;
 
     const initParticles = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
@@ -53,65 +70,55 @@ export default function ParticleField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const isMobile = width < 768;
+      linkDist = isMobile ? 82 : 112;
       const count = isMobile ? 38 : Math.min(92, Math.floor((width * height) / 14500));
 
-      particles = Array.from({ length: count }, (_, idx) => {
-        const x = Math.random() * width;
-        const y = Math.random() * height;
-        return {
-          x,
-          y,
-          vx: (Math.random() - 0.5) * 0.42,
-          vy: (Math.random() - 0.5) * 0.42,
-          baseVx: (Math.random() - 0.5) * 0.38,
-          baseVy: (Math.random() - 0.5) * 0.38,
-          size: idx % 5 === 0 ? 2.3 : 1.3 + Math.random() * 1.1,
-          color: PALETTE[idx % PALETTE.length],
-        };
-      });
+      particles = Array.from({ length: count }, (_, idx) => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.42,
+        baseVx: (Math.random() - 0.5) * 0.38,
+        baseVy: (Math.random() - 0.5) * 0.38,
+        size: idx % 5 === 0 ? 2.3 : 1.3 + Math.random() * 1.1,
+        colorIdx: idx % 4,
+      }));
     };
 
     initParticles();
 
-    const updatePointerFromEvent = (clientX, clientY) => {
+    const updatePointer = (clientX, clientY) => {
       const rect = canvas.getBoundingClientRect();
       pointer.x = clientX - rect.left;
       pointer.y = clientY - rect.top;
       pointer.active =
-        pointer.x >= -40 &&
-        pointer.x <= rect.width + 40 &&
-        pointer.y >= -40 &&
-        pointer.y <= rect.height + 40;
+        pointer.x >= -40 && pointer.x <= rect.width + 40 && pointer.y >= -40 && pointer.y <= rect.height + 40;
     };
 
-    const onMouseMove = (e) => updatePointerFromEvent(e.clientX, e.clientY);
+    const onMouseMove = (e) => updatePointer(e.clientX, e.clientY);
     const onTouchMove = (e) => {
-      if (e.touches && e.touches[0]) {
-        updatePointerFromEvent(e.touches[0].clientX, e.touches[0].clientY);
-      }
+      if (e.touches && e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
     };
     const onPointerLeave = () => {
       pointer.active = false;
       pointer.x = -9999;
       pointer.y = -9999;
     };
-
-    const onScatterBurst = (e) => {
+    const onBurst = (e) => {
       const clientX = e.touches?.[0]?.clientX ?? e.clientX;
       const clientY = e.touches?.[0]?.clientY ?? e.clientY;
       if (clientX === undefined || clientY === undefined) return;
       const rect = canvas.getBoundingClientRect();
       const bx = clientX - rect.left;
       const by = clientY - rect.top;
-      const burstRadius = 240;
-
+      const radius = 240;
       for (let i = 0; i < particles.length; i += 1) {
         const p = particles[i];
         const dx = p.x - bx;
         const dy = p.y - by;
         const dist = Math.hypot(dx, dy) || 1;
-        if (dist < burstRadius) {
-          const force = ((burstRadius - dist) / burstRadius) * 8.5;
+        if (dist < radius) {
+          const force = ((radius - dist) / radius) * 8.5;
           p.vx += (dx / dist) * force;
           p.vy += (dy / dist) * force;
         }
@@ -122,23 +129,21 @@ export default function ParticleField() {
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('mouseout', onPointerLeave, { passive: true });
-    window.addEventListener('click', onScatterBurst, { passive: true });
+    window.addEventListener('click', onBurst, { passive: true });
 
     const scatterRadius = 135;
-    const linkDist = width < 768 ? 82 : 112;
 
     const renderFrame = () => {
-      if (document.visibilityState === 'hidden') {
-        animId = requestAnimationFrame(renderFrame);
-        return;
-      }
+      animId = requestAnimationFrame(renderFrame);
+      if (document.visibilityState === 'hidden') return;
 
+      const palette = currentPalette();
+      const [lr, lg, lb] = palette.link;
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < particles.length; i += 1) {
         const p = particles[i];
 
-        // Cursor / Touch radial scatter repulsion
         if (pointer.active) {
           const dx = p.x - pointer.x;
           const dy = p.y - pointer.y;
@@ -151,44 +156,37 @@ export default function ParticleField() {
           }
         }
 
-        // Smooth velocity damping back toward ambient drift
         p.vx += (p.baseVx - p.vx) * 0.045;
         p.vy += (p.baseVy - p.vy) * 0.045;
-
         p.x += p.vx;
         p.y += p.vy;
 
-        // Wrap smoothly around canvas edges
         if (p.x < -10) p.x = width + 10;
         else if (p.x > width + 10) p.x = -10;
         if (p.y < -10) p.y = height + 10;
         else if (p.y > height + 10) p.y = -10;
 
-        // Draw particle mote
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
+        ctx.fillStyle = palette.dots[p.colorIdx];
         ctx.fill();
 
-        // Draw subtle gold constellation filaments between close particles
         for (let j = i + 1; j < particles.length; j += 1) {
           const p2 = particles[j];
           const ldx = p.x - p2.x;
           const ldy = p.y - p2.y;
           const lDistSq = ldx * ldx + ldy * ldy;
           if (lDistSq < linkDist * linkDist) {
-            const alpha = (1 - Math.sqrt(lDistSq) / linkDist) * 0.14;
+            const alpha = (1 - Math.sqrt(lDistSq) / linkDist) * palette.linkAlpha;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(212, 175, 55, ${alpha.toFixed(3)})`;
+            ctx.strokeStyle = `rgba(${lr}, ${lg}, ${lb}, ${alpha.toFixed(3)})`;
             ctx.lineWidth = 0.65;
             ctx.stroke();
           }
         }
       }
-
-      animId = requestAnimationFrame(renderFrame);
     };
 
     animId = requestAnimationFrame(renderFrame);
@@ -199,7 +197,7 @@ export default function ParticleField() {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('mouseout', onPointerLeave);
-      window.removeEventListener('click', onScatterBurst);
+      window.removeEventListener('click', onBurst);
     };
   }, []);
 

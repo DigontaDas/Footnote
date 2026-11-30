@@ -1,64 +1,67 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Footnote — AI Equity Research, SEC 10-K Copilot &amp; DCF Valuation Terminal</title>
+    <title>Footnote — SEC Filings, Financial Statements &amp; Valuation</title>
     <meta
       name="description"
-      content="Interrogate official SEC Form 10-K filings with verbatim paragraph citations, benchmark public US equities side-by-side, and run deterministic 5-year DCF valuations with zero login friction."
+      content="Primary SEC Form 10-K filings, standardized XBRL financial statements, peer benchmarks, and DCF valuation models for US public equities."
     />
     <meta
       name="keywords"
-      content="SEC 10-K AI copilot, equity research terminal, EDGAR XBRL financials, DCF valuation calculator, stock peer comparison, NVDA 10-K, AAPL valuation, Footnote"
+      content="SEC 10-K filings, XBRL financial statements, equity research, DCF valuation model, peer comparison, NVDA 10-K, AAPL financials, Footnote"
     />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-    <meta name="author" content="Footnote Research" />
-    <meta name="theme-color" content="#08090C" />
+    <meta name="author" content="Footnote" />
+    <meta name="theme-color" content="#F7F7F5" id="meta-theme-color" />
 
     <link rel="canonical" id="canonical-link" href="http://localhost:5173/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- Open Graph / Social Sharing -->
+    <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Footnote" />
-    <meta
-      property="og:title"
-      content="Footnote — AI Equity Research, SEC 10-K Copilot &amp; DCF Valuation Terminal"
-    />
+    <meta property="og:title" content="Footnote — SEC Filings, Financial Statements &amp; Valuation" />
     <meta
       property="og:description"
-      content="Audit official SEC 10-K filings with inline paragraph verification, compare peers head-to-head, and stress-test deterministic 5-year DCF models."
+      content="Primary SEC Form 10-K filings, standardized XBRL financial statements, peer benchmarks, and DCF valuation models."
     />
     <meta property="og:image" content="/og-preview.svg" />
     <meta property="og:url" content="http://localhost:5173/" />
 
-    <!-- Twitter / X Card -->
+    <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:title"
-      content="Footnote — AI Equity Research &amp; SEC 10-K Intelligence Terminal"
-    />
+    <meta name="twitter:title" content="Footnote — SEC Filings &amp; Equity Research" />
     <meta
       name="twitter:description"
-      content="Interrogate any US public stock's SEC Form 10-K with verbatim citations and run deterministic 5-year DCF valuations."
+      content="Read SEC Form 10-K disclosures with paragraph citations, compare peers, and model 5-year DCF valuations."
     />
     <meta name="twitter:image" content="/og-preview.svg" />
 
-    <!-- Font Performance Preconnect -->
+    <!-- Prevent Flash of Wrong Theme before React mounts -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('footnote_theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'dark';
+          document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.getElementById('meta-theme-color');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F7F5' : '#0B0C0E');
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Editorial + Swiss Grotesque + Tabular Mono Type Stack (Newsreader + Geist + Geist Mono) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&family=Source+Code+Pro:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
       rel="stylesheet"
     />
 
-    <!-- Schema.org JSON-LD Structured Data (WebApplication + FAQPage) -->
+    <!-- Schema.org JSON-LD Structured Data -->
     <script type="application/ld+json" id="ld-json-app">
       {
         "@context": "https://schema.org",
@@ -67,45 +70,39 @@
             "@type": "WebApplication",
             "name": "Footnote",
             "applicationCategory": "FinanceApplication",
-            "operatingSystem": "Web, iOS, Android, Desktop",
-            "description": "Institutional AI Equity Research & Earnings Intelligence Copilot for interrogating SEC Form 10-K filings with verbatim citations, comparing peers side-by-side, and running deterministic DCF valuations.",
+            "operatingSystem": "Web",
+            "description": "Public equity research workspace providing SEC Form 10-K filings with verbatim paragraph citations, XBRL financial statements, peer comparisons, and DCF valuation models.",
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "USD"
-            },
-            "featureList": [
-              "SEC EDGAR Form 10-K Verbatim RAG Copilot",
-              "Standardized Multi-Year XBRL Income, Balance Sheet & Cash Flow Statements",
-              "Side-by-Side Peer Comparison & Item 1A Risk Factor Divergence",
-              "Deterministic 5-Year Gordon Growth DCF Valuation & 5x5 Sensitivity Matrix"
-            ]
+            }
           },
           {
             "@type": "FAQPage",
             "mainEntity": [
               {
                 "@type": "Question",
-                "name": "Where does Footnote source its financial statements and Form 10-K filings?",
+                "name": "Where does Footnote get its financial data and filings?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Primary filing text (Item 1, Item 1A, and Item 7) and standardized XBRL statements are fetched directly from official SEC EDGAR filings via edgartools, paired with live market quotes via Yahoo Finance."
+                  "text": "Form 10-K sections (Item 1, Item 1A, and Item 7) and XBRL statements come directly from SEC EDGAR via edgartools. Intraday prices and historical series come from Yahoo Finance."
                 }
               },
               {
                 "@type": "Question",
-                "name": "How does Footnote prevent AI hallucinations in the Filing Copilot?",
+                "name": "How are Filing Q&A citations verified?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Every 10-K section is split into paragraph-preserving chunks in ChromaDB. Claims cite inline [Item 1A · ¶14] pills linked to verbatim paragraphs and SHA-256 verification digests."
+                  "text": "Each 10-K is split into numbered paragraphs stored locally in ChromaDB. Answers cite exact paragraph tags like [Item 1A · ¶14] that open the verbatim filing text alongside a SHA-256 hash."
                 }
               },
               {
                 "@type": "Question",
-                "name": "Does the DCF Valuation Lab use AI or deterministic financial math?",
+                "name": "How is the DCF valuation calculated?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "100% deterministic pure-Python math computing 5-year Unlevered Free Cash Flow, Gordon Growth Terminal Value, and a 5x5 WACC vs. Terminal Growth sensitivity matrix."
+                  "text": "The DCF model uses deterministic Python math (no AI): a 5-year Unlevered Free Cash Flow projection discounted at WACC plus a Gordon Growth terminal value and 5x5 sensitivity table."
                 }
               }
             ]
@@ -114,14 +111,14 @@
       }
     </script>
   </head>
-  <body class="bg-deep-obsidian text-crisp-off-white font-body antialiased selection:bg-gold-tint selection:text-warm-gold">
+  <body>
     <div id="root"></div>
     <noscript>
       <main>
-        <h1>Footnote — Institutional AI Equity Research &amp; SEC Filing Terminal</h1>
+        <h1>Footnote — SEC Filings, Financial Statements &amp; Valuation</h1>
         <p>
-          Interrogate official SEC Form 10-K filings (Item 1 Business, Item 1A Risk Factors, and Item 7 MD&amp;A),
-          compare public US equities side-by-side, and run deterministic 5-year Discounted Cash Flow (DCF) valuations.
+          Search any US public company to read SEC Form 10-K disclosures with paragraph citations,
+          inspect XBRL statements, compare peers, and model 5-year DCF valuations.
         </p>
       </main>
     </noscript>
