@@ -84,12 +84,18 @@ raw_origins = os.getenv(
     "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
 )
 allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
+allow_vercel_regex = (
+    r"https://.*\.vercel\.app"
+    if os.getenv("ALLOW_VERCEL_PREVIEWS", "true").strip().lower() in {"1", "true", "yes"}
+    else None
+)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(SecurityAndRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=allow_vercel_regex,
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],

@@ -17,6 +17,9 @@ node_modules/
 frontend/dist/
 .DS_Store
 
-# Local Desktop Watcher Personal Config (stores user alert_email)
+# Local Desktop Watcher Personal Config & PyInstaller Build Outputs
 desktop_agent/watcher_config.json
 desktop_agent/*.tmp
+desktop_agent/build/
+desktop_agent/dist/
+desktop_agent/*.spec
