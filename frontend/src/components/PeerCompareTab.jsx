@@ -7,6 +7,7 @@ import {
   formatPrice,
   getSmartDefaultPeer,
 } from '../lib/api';
+import ScrollReveal from './ScrollReveal';
 
 const QUICK_PEERS = ['NVDA', 'AMD', 'AAPL', 'MSFT', 'GOOGL', 'META', 'TSLA', 'AMZN'];
 
@@ -93,14 +94,15 @@ export default function PeerCompareTab({ activeTicker }) {
   };
 
   return (
-    <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-section">
+    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-section">
       {/* Dual Ticker Header */}
+      <ScrollReveal>
       <section
         aria-label="Selected peer comparison tickers"
         className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-gutter-md"
       >
         {/* Left Ticker Selector Card */}
-        <div className="relative bg-elevated-charcoal border border-warm-gold rounded-[6px] px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div className="relative glass-card border-warm-gold/65 rounded-[6px] px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs min-w-0">
             <span className="font-body text-label-sm text-warm-gold uppercase tracking-wider">
               Primary Subject
@@ -213,7 +215,7 @@ export default function PeerCompareTab({ activeTicker }) {
         </div>
 
         {/* Right Ticker Selector Card */}
-        <div className="relative bg-elevated-charcoal border border-hairline-border rounded-[6px] px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:border-warm-gold transition-colors duration-120">
+        <div className="relative glass-card rounded-[6px] px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:border-warm-gold/70 transition-colors duration-120">
           <div className="flex flex-col gap-gutter-xs min-w-0">
             <span className="font-body text-label-sm text-muted-slate uppercase tracking-wider">
               Benchmark Peer
@@ -309,6 +311,7 @@ export default function PeerCompareTab({ activeTicker }) {
           )}
         </div>
       </section>
+      </ScrollReveal>
 
       {error && (
         <div className="rounded-[6px] border border-crimson bg-crimson-tint px-gutter-lg py-gutter-md font-body text-body-sm text-crimson">
@@ -340,6 +343,7 @@ export default function PeerCompareTab({ activeTicker }) {
       {!loading && data && (
         <>
           {/* Top Section: Financial Comparison Table */}
+          <ScrollReveal delay={50}>
           <section aria-labelledby="comparison-table-heading" className="flex flex-col gap-gutter-md">
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <h1
@@ -360,7 +364,7 @@ export default function PeerCompareTab({ activeTicker }) {
               </div>
             </div>
 
-            <div className="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded-[6px]">
+            <div className="w-full overflow-x-auto glass-card rounded-[6px]">
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-hairline-border bg-surface-subtle">
@@ -455,8 +459,10 @@ export default function PeerCompareTab({ activeTicker }) {
               </table>
             </div>
           </section>
+          </ScrollReveal>
 
           {/* Bottom Section: 10-K Risk Factor Diff (Dual Side-by-Side Editorial Cards) */}
+          <ScrollReveal delay={120}>
           <section aria-labelledby="risk-diff-heading" className="flex flex-col gap-gutter-md">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <h2
@@ -474,7 +480,7 @@ export default function PeerCompareTab({ activeTicker }) {
               {[data.company_a, data.company_b].map((comp) => (
                 <article
                   key={comp.ticker}
-                  className="h-full bg-elevated-charcoal border border-hairline-border rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-md"
+                  className="glass-card glass-card-interactive h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-md"
                 >
                   <div className="flex flex-col gap-gutter-md">
                     <header className="flex items-center justify-between border-b border-hairline-border pb-gutter-sm">
@@ -530,7 +536,7 @@ export default function PeerCompareTab({ activeTicker }) {
 
             {/* Verbatim 10-K Excerpt Audit Bar when a Risk Citation Pill is active */}
             {selectedCitation && (
-              <div className="bg-elevated-charcoal border border-hairline-border rounded-[6px] p-gutter-lg flex flex-col gap-gutter-sm">
+              <div className="glass-card rounded-[6px] p-gutter-lg flex flex-col gap-gutter-sm">
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <div className="flex items-center gap-gutter-sm">
                     <span
@@ -556,6 +562,7 @@ export default function PeerCompareTab({ activeTicker }) {
               </div>
             )}
           </section>
+          </ScrollReveal>
         </>
       )}
     </main>

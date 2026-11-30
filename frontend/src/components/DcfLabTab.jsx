@@ -4,6 +4,7 @@ import {
   formatCompactCurrency,
   formatPrice,
 } from '../lib/api';
+import ScrollReveal from './ScrollReveal';
 
 function formatBillions(val) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
@@ -119,11 +120,12 @@ export default function DcfLabTab({ overview }) {
   const isUndervalued = upsidePct >= 0;
 
   return (
-    <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl grid grid-cols-1 lg:grid-cols-[35fr_65fr] gap-gutter-lg items-start">
+    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl py-gutter-xl grid grid-cols-1 lg:grid-cols-[35fr_65fr] gap-gutter-lg items-start">
       {/* Left Column (35%): Assumptions Panel */}
+      <ScrollReveal direction="left">
       <aside
         aria-label="Valuation Assumptions"
-        className="bg-elevated-charcoal border border-hairline-border rounded-[6px] p-gutter-lg flex flex-col gap-gutter-lg"
+        className="glass-card rounded-[6px] p-gutter-lg flex flex-col gap-gutter-lg"
       >
         <header className="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-hairline-border">
           <div className="flex flex-col gap-gutter-xs">
@@ -300,6 +302,7 @@ export default function DcfLabTab({ overview }) {
           </div>
         </footer>
       </aside>
+      </ScrollReveal>
 
       {/* Right Column (65%): Valuation Output */}
       <section aria-label="DCF Valuation Output" className="flex flex-col gap-gutter-lg">
@@ -312,7 +315,8 @@ export default function DcfLabTab({ overview }) {
         {result && (
           <>
             {/* Top Hero Verdict Card */}
-            <article className="bg-elevated-charcoal border border-hairline-border rounded-[6px] p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-lg">
+            <ScrollReveal delay={40}>
+            <article className="glass-card glass-card-interactive rounded-[6px] p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-lg">
               <div className="flex items-center gap-gutter-xl">
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-body text-label-md text-muted-slate uppercase tracking-wider">
@@ -352,8 +356,10 @@ export default function DcfLabTab({ overview }) {
                 </span>
               </div>
             </article>
+            </ScrollReveal>
 
             {/* Middle Section: Compact 5-Year UFCF Projection Table */}
+            <ScrollReveal delay={100}>
             <section aria-labelledby="ufcf-heading" className="flex flex-col gap-gutter-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="ufcf-heading" className="font-headline text-headline-sm text-crisp-off-white">
@@ -364,7 +370,7 @@ export default function DcfLabTab({ overview }) {
                 </span>
               </div>
 
-              <div className="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded-[6px]">
+              <div className="w-full overflow-x-auto glass-card rounded-[6px]">
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr className="border-b border-hairline-border bg-surface-subtle">
@@ -463,8 +469,10 @@ export default function DcfLabTab({ overview }) {
                 </table>
               </div>
             </section>
+            </ScrollReveal>
 
             {/* Bottom Section: 5x5 Sensitivity Matrix Heatmap */}
+            <ScrollReveal delay={160}>
             <section aria-labelledby="sensitivity-heading" className="flex flex-col gap-gutter-sm">
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <h2
@@ -491,7 +499,7 @@ export default function DcfLabTab({ overview }) {
                 </div>
               </div>
 
-              <div className="w-full overflow-x-auto bg-elevated-charcoal border border-hairline-border rounded-[6px]">
+              <div className="w-full overflow-x-auto glass-card rounded-[6px]">
                 <table className="w-full border-collapse text-center">
                   <thead>
                     <tr className="border-b border-hairline-border bg-surface-subtle">
@@ -564,6 +572,7 @@ export default function DcfLabTab({ overview }) {
                 </table>
               </div>
             </section>
+            </ScrollReveal>
           </>
         )}
       </section>

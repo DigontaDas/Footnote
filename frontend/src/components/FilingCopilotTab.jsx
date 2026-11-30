@@ -83,14 +83,14 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
     : 'Latest Form 10-K';
 
   return (
-    <main className="flex-1 w-full max-w-[1360px] mx-auto grid grid-cols-1 lg:grid-cols-[60fr_40fr] border-x border-hairline-border">
+    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto grid grid-cols-1 lg:grid-cols-[60fr_40fr] border-x border-white/10 glass-card rounded-none">
       {/* Left Pane (60%): Research Chat */}
       <section
         aria-label="AI Filing Research Chat"
-        className="flex flex-col bg-deep-obsidian h-[calc(100vh-65px)] min-h-[680px]"
+        className="flex flex-col bg-[#08090C]/70 h-[calc(100vh-65px)] min-h-[680px]"
       >
         {/* Top Subtle Status Bar */}
-        <div className="shrink-0 px-4 sm:px-gutter-xl py-gutter-md border-b border-hairline-border flex items-center justify-between gap-gutter-md bg-deep-obsidian">
+        <div className="shrink-0 px-4 sm:px-gutter-xl py-gutter-md border-b border-white/10 flex items-center justify-between gap-gutter-md bg-[#0A0C11]/80">
           <div className="flex items-center gap-gutter-sm">
             <span
               className={`w-1.5 h-1.5 rounded-full inline-block ${
@@ -162,7 +162,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
           {messages.map((msg, idx) =>
             msg.role === 'user' ? (
               <div key={idx} className="flex justify-end">
-                <div className="max-w-xl bg-elevated-charcoal border border-hairline-border rounded-[6px] px-gutter-lg py-gutter-md">
+                <div className="max-w-xl glass-card rounded-[6px] px-gutter-lg py-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-md mb-gutter-xs">
                     <span className="font-body text-label-sm text-muted-slate uppercase tracking-wider">
                       Analyst Query
@@ -271,10 +271,10 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
       {/* Right Pane (40%): Source Verification Drawer */}
       <aside
         aria-label="Source Verification Drawer"
-        className="flex flex-col bg-elevated-charcoal border-t lg:border-t-0 lg:border-l border-hairline-border"
+        className="flex flex-col bg-[#0F1219]/85 border-t lg:border-t-0 lg:border-l border-white/10"
       >
         {/* Drawer Header */}
-        <header className="px-gutter-lg py-gutter-md border-b border-hairline-border flex flex-wrap items-center justify-between gap-gutter-sm">
+        <header className="px-gutter-lg py-gutter-md border-b border-white/10 flex flex-wrap items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">
             <span className="material-symbols-outlined text-[16px] text-warm-gold" aria-hidden="true">
               verified
@@ -297,7 +297,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
         <div className="flex-1 p-gutter-lg flex flex-col justify-between gap-gutter-lg overflow-y-auto">
           {selectedCitation ? (
             <div className="flex flex-col gap-gutter-lg">
-              <div className="bg-deep-obsidian border border-hairline-border rounded-[6px] p-gutter-lg flex flex-col gap-gutter-md">
+              <div className="glass-well rounded-[6px] p-gutter-lg flex flex-col gap-gutter-md">
                 {/* Filing Page Metadata */}
                 <div className="flex items-center justify-between border-b border-hairline-border pb-gutter-sm">
                   <span className="font-mono text-mono-sm text-muted-slate uppercase">

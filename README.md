@@ -100,12 +100,15 @@ Footnote/
         ├── index.css            # Tailwind v4 `@theme` tokens, typography scale & slider styles
         ├── lib/api.js           # Typed API client & institutional number formatters
         └── components/
-            ├── LandingHero.jsx      # Command-bar entry hero & quick-launch ticker chips
-            ├── TopCommandBar.jsx    # Persistent `⌘K` search, live price pill & 4 navigation tabs
-            ├── OverviewTab.jsx      # KPI strip, 1M/6M/1Y/5Y chart, Revenue/NI bars & statements
+            ├── LandingHero.jsx      # Command-bar entry hero, hover-prefetch chips & methodology cards
+            ├── TopCommandBar.jsx    # 3D gyroscopic prism Navbar, live 15s auto-sync pill & ⌘K search
+            ├── Footer3D.jsx         # 3D perspective horizon grid, orbital sculpture & tilt cards
+            ├── ScrollReveal.jsx     # Hardware-accelerated IntersectionObserver 3D scroll reveals
+            ├── OverviewTab.jsx      # KPI strip, luminous Price+Volume & metallic Revenue/NI charts
             ├── FilingCopilotTab.jsx # 60/40 split-screen RAG chat & Verbatim Filing Source reader
             ├── PeerCompareTab.jsx   # Dual-ticker selector, spread bars & Item 1A risk cards
             ├── DcfLabTab.jsx        # 5 valuation sliders, verdict card, UFCF table & 5x5 heatmap
+            ├── AuthModal.jsx        # Optional Analyst JWT session & Live Engine Telemetry modal
             └── CitationText.jsx     # Interactive `[Item 1A · ¶14]` citation pill renderer
 ```
 

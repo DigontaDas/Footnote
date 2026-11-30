@@ -712,6 +712,71 @@ def _fetch_company_overview_uncached(clean_ticker: str) -> Dict[str, Any]:
     return overview_payload
 
 
+def get_live_quote(ticker: str) -> Dict[str, Any]:
+    """
+    Ultra-lightweight live price & daily delta poller (`15s` TTL + SingleFlight)
+    powering real-time UI auto-updates without re-parsing full XBRL statements.
+    """
+    try:
+        clean_ticker = validate_ticker_symbol(ticker)
+    except ValueError as exc:
+        raise TickerNotFoundError(str(exc)) from exc
+
+    cached_quote = get_cached("live_quote_v1", clean_ticker)
+    if cached_quote:
+        return cached_quote
+
+    def _fetch_fast_quote() -> Dict[str, Any]:
+        recheck = get_cached("live_quote_v1", clean_ticker)
+        if recheck:
+            return recheck
+
+        yf_t = yf.Ticker(clean_ticker)
+        price: Optional[float] = None
+        prev_close: Optional[float] = None
+        market_cap: Optional[float] = None
+
+        try:
+            fi = yf_t.fast_info
+            price = _clean_num(getattr(fi, "last_price", None))
+            prev_close = _clean_num(getattr(fi, "previous_close", None))
+            market_cap = _clean_num(getattr(fi, "market_cap", None))
+        except Exception:
+            pass
+
+        if price is None:
+            # Fallback to cached overview if fast_info is temporarily unavailable
+            ov = get_cached("overview_v2", clean_ticker, allow_stale=True)
+            if ov:
+                price = ov.get("price")
+                prev_close = price - (ov.get("price_change") or 0.0)
+                market_cap = ov.get("market_cap")
+            else:
+                ov_fresh = get_company_overview(clean_ticker)
+                price = ov_fresh["price"]
+                prev_close = price - ov_fresh["price_change"]
+                market_cap = ov_fresh.get("market_cap")
+
+        prev_close = prev_close or price
+        change = price - prev_close
+        change_pct = ((change / prev_close) * 100.0) if prev_close else 0.0
+
+        import time as _time
+
+        payload = {
+            "ticker": clean_ticker,
+            "price": round(price, 2),
+            "price_change": round(change, 2),
+            "price_change_pct": round(change_pct, 2),
+            "market_cap": market_cap,
+            "updated_at": int(_time.time()),
+        }
+        set_cached("live_quote_v1", clean_ticker, payload, ttl_seconds=15)
+        return payload
+
+    return SINGLEFLIGHT.run(f"quote:{clean_ticker}", _fetch_fast_quote)
+
+
 def _clean_filing_section_text(raw_text: Any) -> str:
     """Normalize SEC filing section text while preserving paragraph breaks."""
     if raw_text is None:

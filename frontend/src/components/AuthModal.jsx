@@ -57,9 +57,9 @@ export default function AuthModal({ isOpen, onClose, authUser, onAuthChange }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-md bg-elevated-charcoal border border-hairline-border rounded-[6px] p-gutter-xl shadow-2xl">
+      <div className="w-full max-w-md glass-card rounded-[8px] p-gutter-xl shadow-2xl">
         <header className="flex items-center justify-between pb-gutter-md border-b border-hairline-border">
           <div className="flex items-center gap-gutter-sm">
             <span className="w-2 h-2 rounded-sm bg-warm-gold inline-block" aria-hidden="true" />

@@ -22,7 +22,17 @@ load_dotenv()
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 
+_ROOT_ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+_BACKEND_ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+
+
 def get_llm_config() -> Dict[str, str]:
+    # Dynamically reload .env changes so adding/updating API keys works without manual server restarts
+    if os.path.exists(_BACKEND_ENV_PATH):
+        load_dotenv(_BACKEND_ENV_PATH, override=True)
+    if os.path.exists(_ROOT_ENV_PATH):
+        load_dotenv(_ROOT_ENV_PATH, override=True)
+
     provider = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
     api_key = (
         os.getenv("LLM_API_KEY", "").strip()
@@ -84,7 +94,10 @@ def generate_grounded_completion(
             from google import genai
             from google.genai import types
 
-            client = genai.Client(api_key=api_key)
+            client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(api_version="v1beta"),
+            )
             resp = client.models.generate_content(
                 model=model,
                 contents=user_prompt,

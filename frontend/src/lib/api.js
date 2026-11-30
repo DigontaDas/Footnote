@@ -2,6 +2,28 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 const TOKEN_STORAGE_KEY = 'footnote_auth_token';
 const USER_STORAGE_KEY = 'footnote_auth_user';
 
+/* Ultra-fast client-side Stale-While-Revalidate memory cache for instant 0ms tab/ticker switches */
+const CLIENT_CACHE = new Map();
+const INFLIGHT_PROMISES = new Map();
+
+function getCachedClient(key) {
+  const entry = CLIENT_CACHE.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    CLIENT_CACHE.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+function setCachedClient(key, data, ttlMs) {
+  CLIENT_CACHE.set(key, { data, expiresAt: Date.now() + ttlMs });
+  if (CLIENT_CACHE.size > 120) {
+    const oldestKey = CLIENT_CACHE.keys().next().value;
+    CLIENT_CACHE.delete(oldestKey);
+  }
+}
+
 export function getStoredAuth() {
   try {
     const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
@@ -61,6 +83,27 @@ async function requestJson(path, options = {}) {
   return res.json();
 }
 
+async function cachedGet(cacheKey, path, ttlMs = 60_000) {
+  const hit = getCachedClient(cacheKey);
+  if (hit) return hit;
+
+  if (INFLIGHT_PROMISES.has(cacheKey)) {
+    return INFLIGHT_PROMISES.get(cacheKey);
+  }
+
+  const p = requestJson(path)
+    .then((data) => {
+      setCachedClient(cacheKey, data, ttlMs);
+      return data;
+    })
+    .finally(() => {
+      INFLIGHT_PROMISES.delete(cacheKey);
+    });
+
+  INFLIGHT_PROMISES.set(cacheKey, p);
+  return p;
+}
+
 /* Auth & Telemetry API */
 
 export async function registerAnalyst({ email, display_name, password }) {
@@ -93,10 +136,31 @@ export function fetchSystemMetrics() {
   return requestJson('/api/system/metrics');
 }
 
-/* Core Research Endpoints */
+/* Core Research Endpoints (with SWR Caching & Hover Prefetching) */
 
-export function fetchCompanyOverview(ticker) {
-  return requestJson(`/api/company/${encodeURIComponent(ticker.trim().toUpperCase())}/overview`);
+export function fetchCompanyOverview(ticker, bypassCache = false) {
+  const sym = ticker.trim().toUpperCase();
+  const key = `overview:${sym}`;
+  if (bypassCache) {
+    return requestJson(`/api/company/${encodeURIComponent(sym)}/overview`).then((d) => {
+      setCachedClient(key, d, 90_000);
+      return d;
+    });
+  }
+  return cachedGet(key, `/api/company/${encodeURIComponent(sym)}/overview`, 90_000);
+}
+
+export function prefetchTickerOverview(ticker) {
+  if (!ticker) return;
+  const sym = ticker.trim().toUpperCase();
+  if (!getCachedClient(`overview:${sym}`)) {
+    fetchCompanyOverview(sym).catch(() => {});
+  }
+}
+
+export function fetchLiveQuote(ticker) {
+  const sym = ticker.trim().toUpperCase();
+  return requestJson(`/api/company/${encodeURIComponent(sym)}/quote`);
 }
 
 export function ingestCompanyFiling(ticker, form = '10-K', force = false) {
@@ -114,11 +178,10 @@ export function askCompanyFiling(ticker, question) {
 }
 
 export function fetchPeerComparison(tickerA, tickerB) {
-  const params = new URLSearchParams({
-    ticker_a: tickerA.trim().toUpperCase(),
-    ticker_b: tickerB.trim().toUpperCase(),
-  });
-  return requestJson(`/api/compare?${params.toString()}`);
+  const cleanA = tickerA.trim().toUpperCase();
+  const cleanB = tickerB.trim().toUpperCase();
+  const params = new URLSearchParams({ ticker_a: cleanA, ticker_b: cleanB });
+  return cachedGet(`compare:${cleanA}:${cleanB}`, `/api/compare?${params.toString()}`, 120_000);
 }
 
 export function calculateDcfValuation(payload) {

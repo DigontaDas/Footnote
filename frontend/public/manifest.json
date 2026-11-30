@@ -1,0 +1,16 @@
+{
+  "name": "Footnote — AI Equity Research & SEC 10-K Terminal",
+  "short_name": "Footnote",
+  "description": "Interrogate SEC Form 10-K filings with verbatim citations, compare peers, and run deterministic DCF valuations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08090C",
+  "theme_color": "#D4AF37",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

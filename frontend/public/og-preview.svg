@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#08090C"/>
+      <stop offset="60%" stop-color="#12141A"/>
+      <stop offset="100%" stop-color="#0A0B0E"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F5DC82"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#9A7B1C"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="36" y="36" width="1128" height="558" rx="12" fill="none" stroke="#222631" stroke-width="2"/>
+  <rect x="84" y="96" width="20" height="20" rx="4" fill="#D4AF37"/>
+  <text x="120" y="114" fill="#F3F4F6" font-family="sans-serif" font-size="22" font-weight="700" letter-spacing="5">FOOTNOTE</text>
+  <text x="84" y="255" fill="#F3F4F6" font-family="Georgia, serif" font-size="68" font-weight="600">Interrogate any SEC filing</text>
+  <text x="84" y="335" fill="url(#gold)" font-family="Georgia, serif" font-size="68" font-style="italic" font-weight="600">in seconds.</text>
+  <text x="84" y="420" fill="#8B92A5" font-family="sans-serif" font-size="26">Verbatim Form 10-K Citations · Peer Spreads · Deterministic 5Y DCF Valuation</text>
+  <rect x="84" y="480" width="280" height="46" rx="6" fill="#241A00" stroke="#D4AF37"/>
+  <text x="110" y="510" fill="#D4AF37" font-family="monospace" font-size="18" font-weight="600">[Item 1A · ¶14] VERIFIED</text>
+</svg>

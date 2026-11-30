@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
 from services.auth import (
@@ -36,7 +37,7 @@ from services.comparison import compare_peers
 from services.concurrency import SINGLEFLIGHT
 from services.dcf_engine import DCFInput, DCFOutput, calculate_dcf
 from services.llm_client import get_llm_config
-from services.market_data import TickerNotFoundError, get_company_overview
+from services.market_data import TickerNotFoundError, get_company_overview, get_live_quote
 from services.rag_engine import get_ingestion_status, ingest_company_filing, query_filing
 from services.security_middleware import (
     SYSTEM_METRICS,
@@ -72,6 +73,7 @@ raw_origins = os.getenv(
 )
 allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(SecurityAndRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -205,6 +207,26 @@ def api_company_overview(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
         raise _safe_500(request, f"Overview lookup for '{clean_ticker}'", exc) from exc
+
+
+@app.get("/api/company/{ticker}/quote", tags=["Company Research"])
+def api_company_live_quote(
+    ticker: str,
+    request: Request,
+    _principal: Principal = Depends(get_current_principal),
+) -> Dict[str, Any]:
+    """Ultra-fast live quote pulse endpoint for real-time frontend auto-updates."""
+    try:
+        clean_ticker = validate_ticker_symbol(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        return get_live_quote(clean_ticker)
+    except TickerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, f"Live quote lookup for '{clean_ticker}'", exc) from exc
 
 
 @app.post("/api/company/{ticker}/ingest", tags=["Filing RAG"])
