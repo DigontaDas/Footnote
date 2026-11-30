@@ -8,7 +8,13 @@ const QUICK_LAUNCH_TICKERS = [
   { ticker: 'AMD', name: 'Advanced Micro Devices', tag: 'Semiconductors' },
 ];
 
-export default function LandingHero({ onSelectTicker, loadingTicker, errorMsg }) {
+export default function LandingHero({
+  onSelectTicker,
+  loadingTicker,
+  errorMsg,
+  authUser,
+  onOpenAuth,
+}) {
   const [query, setQuery] = useState('');
 
   const handleSubmit = (e) => {
@@ -31,13 +37,22 @@ export default function LandingHero({ onSelectTicker, loadingTicker, errorMsg })
             </span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-gutter-md font-mono text-mono-sm text-muted-slate">
-            <span className="inline-flex items-center gap-gutter-xs">
+          <div className="flex items-center gap-gutter-md font-mono text-mono-sm text-muted-slate">
+            <span className="hidden sm:inline-flex items-center gap-gutter-xs">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald inline-block" />
               <span>SEC EDGAR XBRL LIVE</span>
             </span>
-            <span className="text-hairline-border">·</span>
-            <span>ZERO LOGIN</span>
+            <span className="hidden sm:inline text-hairline-border">·</span>
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-sm bg-elevated-charcoal border border-hairline-border text-crisp-off-white hover:border-warm-gold hover:text-warm-gold transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px] text-warm-gold" aria-hidden="true">
+                {authUser ? 'verified_user' : 'person'}
+              </span>
+              <span>{authUser ? authUser.display_name : 'Analyst Sign In'}</span>
+            </button>
           </div>
         </div>
       </header>

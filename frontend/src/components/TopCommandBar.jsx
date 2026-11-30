@@ -16,6 +16,8 @@ export default function TopCommandBar({
   onSelectTicker,
   onGoHome,
   loadingOverview,
+  authUser,
+  onOpenAuth,
 }) {
   const [searchInput, setSearchInput] = useState('');
   const inputRef = useRef(null);
@@ -144,6 +146,24 @@ export default function TopCommandBar({
                 </button>
               );
             })}
+          </div>
+
+          <div className="flex items-center pl-gutter-md ml-gutter-md border-l border-hairline-border">
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              title={authUser ? `Signed in as ${authUser.email}` : 'Optional Analyst Session'}
+              className={`inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-sm border font-mono text-mono-sm transition-colors cursor-pointer ${
+                authUser
+                  ? 'bg-gold-tint border-warm-gold text-warm-gold'
+                  : 'bg-elevated-charcoal border-hairline-border text-muted-slate hover:text-crisp-off-white hover:border-warm-gold'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                {authUser ? 'verified_user' : 'person'}
+              </span>
+              <span>{authUser ? authUser.display_name.split(' ')[0] : 'Analyst'}</span>
+            </button>
           </div>
         </nav>
       </div>

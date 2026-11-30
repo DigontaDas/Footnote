@@ -18,6 +18,8 @@ from dotenv import load_dotenv
 from edgar import Company, set_identity
 
 from .cache_store import get_cached, set_cached
+from .concurrency import SINGLEFLIGHT, UPSTREAM_GOVERNOR
+from .security_middleware import validate_ticker_symbol
 
 load_dotenv()
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -457,17 +459,38 @@ def _fetch_standardized_financials(ticker: str, yf_ticker: yf.Ticker) -> Dict[st
 
 def get_company_overview(ticker: str) -> Dict[str, Any]:
     """
-    Fetch comprehensive live market snapshot, 1-year price series, 3–5 year financial statements,
-    and baseline DCF model assumptions for `ticker`.
+    Fetch comprehensive live market snapshot, 5-year/1-year price series, 3–5 year financial statements,
+    and baseline DCF model assumptions for `ticker` with SingleFlight stampede protection.
     """
-    clean_ticker = ticker.strip().upper()
-    if not re.match(r"^[A-Z0-9.\-]{1,10}$", clean_ticker):
-        raise TickerNotFoundError(f"Invalid ticker format: '{ticker}'.")
+    try:
+        clean_ticker = validate_ticker_symbol(ticker)
+    except ValueError as exc:
+        raise TickerNotFoundError(str(exc)) from exc
 
     cached = get_cached("overview_v2", clean_ticker)
     if cached:
         return cached
 
+    def _load_overview_upstream() -> Dict[str, Any]:
+        recheck = get_cached("overview_v2", clean_ticker)
+        if recheck:
+            return recheck
+        try:
+            with UPSTREAM_GOVERNOR:
+                return _fetch_company_overview_uncached(clean_ticker)
+        except TickerNotFoundError:
+            raise
+        except Exception as exc:
+            stale = get_cached("overview_v2", clean_ticker, allow_stale=True)
+            if stale:
+                stale["stale_fallback"] = True
+                return stale
+            raise exc
+
+    return SINGLEFLIGHT.run(f"overview:{clean_ticker}", _load_overview_upstream)
+
+
+def _fetch_company_overview_uncached(clean_ticker: str) -> Dict[str, Any]:
     yf_ticker = yf.Ticker(clean_ticker)
 
     # 1. Fetch 5-year price history so 1M, 6M, 1Y, and 5Y chart toggles all use real market data
@@ -755,13 +778,39 @@ def get_filing_sections(ticker: str, form: str = "10-K") -> Dict[str, Any]:
     Fetch the latest SEC `10-K` (or `10-Q`) filing via `edgartools`, extract clean text for
     Item 1 (Business), Item 1A (Risk Factors), and Item 7 (MD&A) with metadata, and cache locally.
     """
-    clean_ticker = ticker.strip().upper()
-    clean_form = form.strip().upper()
-    cache_ns = f"filing_sections_{clean_form.replace('-', '')}_v1"
+    try:
+        clean_ticker = validate_ticker_symbol(ticker)
+    except ValueError as exc:
+        raise TickerNotFoundError(str(exc)) from exc
 
+    clean_form = form.strip().upper()
+    if clean_form not in {"10-K", "10-Q"}:
+        raise ValueError("Unsupported SEC filing form. Allowed values: '10-K', '10-Q'.")
+
+    cache_ns = f"filing_sections_{clean_form.replace('-', '')}_v1"
     cached = get_cached(cache_ns, clean_ticker)
     if cached:
         return cached
+
+    def _load_filing_upstream() -> Dict[str, Any]:
+        recheck = get_cached(cache_ns, clean_ticker)
+        if recheck:
+            return recheck
+        try:
+            with UPSTREAM_GOVERNOR:
+                return _fetch_filing_sections_uncached(clean_ticker, clean_form, cache_ns)
+        except TickerNotFoundError:
+            raise
+        except Exception as exc:
+            stale = get_cached(cache_ns, clean_ticker, allow_stale=True)
+            if stale:
+                return stale
+            raise exc
+
+    return SINGLEFLIGHT.run(f"filing:{clean_form}:{clean_ticker}", _load_filing_upstream)
+
+
+def _fetch_filing_sections_uncached(clean_ticker: str, clean_form: str, cache_ns: str) -> Dict[str, Any]:
 
     try:
         company = Company(clean_ticker)

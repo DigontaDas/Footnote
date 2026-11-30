@@ -145,7 +145,7 @@ export default function CitationText({
     if (trimmed.startsWith('*') && trimmed.endsWith('*') && !trimmed.startsWith('**')) {
       elements.push(
         <p key={`note-${idx}`} className="mt-2 pt-2 border-t border-hairline-border font-body text-label-sm text-muted-slate">
-          {trimmed.slice(1, -1)}
+          {renderInlineFormatting(trimmed.slice(1, -1), `note-${idx}`)}
         </p>
       );
       return;

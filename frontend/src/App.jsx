@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { fetchCompanyOverview, ingestCompanyFiling } from './lib/api';
+import { fetchCompanyOverview, getStoredAuth, ingestCompanyFiling } from './lib/api';
 import LandingHero from './components/LandingHero';
 import TopCommandBar from './components/TopCommandBar';
 import OverviewTab from './components/OverviewTab';
 import FilingCopilotTab from './components/FilingCopilotTab';
 import PeerCompareTab from './components/PeerCompareTab';
 import DcfLabTab from './components/DcfLabTab';
+import AuthModal from './components/AuthModal';
 
 export default function App() {
   const [activeTicker, setActiveTicker] = useState(null);
@@ -14,6 +15,9 @@ export default function App() {
   const [loadingOverview, setLoadingOverview] = useState(false);
   const [landingError, setLandingError] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
+
+  const [authUser, setAuthUser] = useState(() => getStoredAuth().user);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [ingestState, setIngestState] = useState({
     ticker: null,
@@ -84,69 +88,80 @@ export default function App() {
     [activeTicker, triggerBackgroundIngest]
   );
 
-  if (!activeTicker) {
-    return (
-      <LandingHero
-        onSelectTicker={handleSelectTicker}
-        loadingTicker={loadingOverview ? '...' : null}
-        errorMsg={landingError}
-      />
-    );
-  }
-
   return (
-    <div className="min-h-screen flex flex-col bg-deep-obsidian text-crisp-off-white">
-      <TopCommandBar
-        activeTicker={activeTicker}
-        overview={overview}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        onSelectTicker={handleSelectTicker}
-        onGoHome={() => {
-          setActiveTicker(null);
-          setOverview(null);
-          setLandingError('');
-          setWorkspaceError('');
-        }}
-        loadingOverview={loadingOverview}
-      />
+    <>
+      {!activeTicker ? (
+        <LandingHero
+          onSelectTicker={handleSelectTicker}
+          loadingTicker={loadingOverview ? '...' : null}
+          errorMsg={landingError}
+          authUser={authUser}
+          onOpenAuth={() => setAuthModalOpen(true)}
+        />
+      ) : (
+        <div className="min-h-screen flex flex-col bg-deep-obsidian text-crisp-off-white">
+          <TopCommandBar
+            activeTicker={activeTicker}
+            overview={overview}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            onSelectTicker={handleSelectTicker}
+            onGoHome={() => {
+              setActiveTicker(null);
+              setOverview(null);
+              setLandingError('');
+              setWorkspaceError('');
+            }}
+            loadingOverview={loadingOverview}
+            authUser={authUser}
+            onOpenAuth={() => setAuthModalOpen(true)}
+          />
 
-      {workspaceError && (
-        <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl pt-gutter-md">
-          <div className="flex items-center justify-between rounded-[6px] border border-crimson bg-crimson-tint px-gutter-lg py-gutter-sm font-body text-body-sm text-crimson">
-            <span>{workspaceError}</span>
-            <button
-              type="button"
-              onClick={() => setWorkspaceError('')}
-              className="font-mono text-mono-sm underline cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
+          {workspaceError && (
+            <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-gutter-xl pt-gutter-md">
+              <div className="flex items-center justify-between rounded-[6px] border border-crimson bg-crimson-tint px-gutter-lg py-gutter-sm font-body text-body-sm text-crimson">
+                <span>{workspaceError}</span>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceError('')}
+                  className="font-mono text-mono-sm underline cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'overview' && (
+            <OverviewTab
+              overview={overview}
+              loading={loadingOverview}
+              ingestState={ingestState}
+              onNavigateTab={setActiveTab}
+            />
+          )}
+
+          {activeTab === 'copilot' && (
+            <FilingCopilotTab
+              ticker={activeTicker}
+              overview={overview}
+              ingestState={ingestState}
+              onEnsureIngested={triggerBackgroundIngest}
+            />
+          )}
+
+          {activeTab === 'compare' && <PeerCompareTab activeTicker={activeTicker} />}
+
+          {activeTab === 'dcf' && <DcfLabTab overview={overview} />}
         </div>
       )}
 
-      {activeTab === 'overview' && (
-        <OverviewTab
-          overview={overview}
-          loading={loadingOverview}
-          ingestState={ingestState}
-          onNavigateTab={setActiveTab}
-        />
-      )}
-
-      {activeTab === 'copilot' && (
-        <FilingCopilotTab
-          ticker={activeTicker}
-          overview={overview}
-          ingestState={ingestState}
-          onEnsureIngested={triggerBackgroundIngest}
-        />
-      )}
-
-      {activeTab === 'compare' && <PeerCompareTab activeTicker={activeTicker} />}
-
-      {activeTab === 'dcf' && <DcfLabTab overview={overview} />}
-    </div>
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        authUser={authUser}
+        onAuthChange={setAuthUser}
+      />
+    </>
   );
 }

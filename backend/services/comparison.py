@@ -37,12 +37,20 @@ def _determine_leader(
 
 
 def _extract_company_risk_items(ticker: str, chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Build 3 crisp, grounded Item 1A risk bullets for a single company card."""
+    """Build 3 crisp, grounded Item 1A risk bullets with distinct headlines for a single company card."""
     fallback_titles = [
         "Supply Chain & Foundry Concentration",
         "Competitive & Architecture Execution",
         "Regulatory, Export & Macro Exposure",
     ]
+    candidate_rules = [
+        ("Foundry & Supply Commitments", ("supplier", "foundry", "manufactur", "tsmc", "wafer", "packaging", "capacity")),
+        ("Customer & Demand Concentration", ("customer", "concentration", "cloud", "hyperscal")),
+        ("Export Controls & Geopolitics", ("export", "china", "tariff", "trade", "geopolit", "government", "licens")),
+        ("Product Cycle & Competition", ("competit", "product", "transition", "architecture", "software", "ai")),
+        ("Margin & Inventory Sensitivity", ("margin", "inventory", "cyclical", "macro", "pricing", "write-down")),
+    ]
+    used_titles: set[str] = set()
     items: List[Dict[str, Any]] = []
     for idx in range(min(3, len(chunks))):
         ch = chunks[idx]
@@ -52,23 +60,23 @@ def _extract_company_risk_items(ticker: str, chunks: List[Dict[str, Any]]) -> Li
         if len(summary) > 210:
             summary = summary[:207].rsplit(" ", 1)[0] + "..."
 
-        # Derive a crisp 3-5 word title from key phrases if possible, otherwise thematic header
-        title = fallback_titles[idx]
         low = summary.lower()
-        if any(w in low for w in ("supplier", "foundry", "manufactur", "tsmc", "wafer", "packaging", "capacity")):
-            title = "Foundry & Supply Commitments"
-        elif any(w in low for w in ("customer", "concentration", "cloud", "hyperscal")):
-            title = "Customer & Demand Concentration"
-        elif any(w in low for w in ("export", "china", "tariff", "trade", "geopolit", "government", "licens")):
-            title = "Export Controls & Geopolitics"
-        elif any(w in low for w in ("competit", "product", "transition", "architecture", "software", "ai")):
-            title = "Product Cycle & Competition"
-        elif any(w in low for w in ("margin", "inventory", "cyclical", "macro", "pricing")):
-            title = "Margin & Inventory Sensitivity"
+        chosen_title = None
+        for label, keywords in candidate_rules:
+            if label not in used_titles and any(w in low for w in keywords):
+                chosen_title = label
+                break
+        if not chosen_title:
+            for fb in fallback_titles:
+                if fb not in used_titles:
+                    chosen_title = fb
+                    break
+        chosen_title = chosen_title or f"Item 1A Risk Factor #{idx + 1}"
+        used_titles.add(chosen_title)
 
         items.append(
             {
-                "title": title,
+                "title": chosen_title,
                 "summary": summary,
                 "chunk_id": ch["chunk_id"],
                 "paragraph_num": ch["paragraph_num"],

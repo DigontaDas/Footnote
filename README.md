@@ -179,16 +179,38 @@ Open **http://localhost:5173** in your browser.
 
 ---
 
+## Security, Authentication & High-Concurrency System Design
+
+Footnote is engineered for multi-user resilience while preserving **zero-login friction** for public research:
+
+- **Dual-Tier Authentication & RBAC (`services/auth.py`)**:
+  - **Public Guest (`role: guest`)**: Immediate access to company overviews, cached 10-K Q&A, peer comparisons, and deterministic DCF modeling with zero login wall.
+  - **Authenticated Analyst / Admin (`role: analyst` / `admin`)**: Optional PBKDF2-HMAC-SHA256 (`260,000` iterations, constant-time `hmac.compare_digest`) account registration & stateless `HS256` JWT Bearer sessions (plus `X-API-Key` admin support). Unlocks **3× rate-limit quotas**, force cache re-indexing (`force=true`), and `/api/system/metrics` live telemetry.
+- **OWASP API Hardening (`services/security_middleware.py`)**:
+  - Enforces `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, strict API `Content-Security-Policy`, correlation `X-Request-ID` headers, and explicit `ALLOWED_ORIGINS` CORS allowlisting.
+  - **64 KB Request Body Cap** (`HTTP 413`) against memory-exhaustion payloads, strict regex ticker allowlisting (`^[A-Z0-9.\-]{1,10}$`), `Literal["10-K", "10-Q"]` schema validation, sanitized `500` error responses, and XML-delimited `<analyst_question>` prompt-injection isolation.
+- **Scalability Under High User Concurrency (`services/concurrency.py` & `services/cache_store.py`)**:
+  - **`KeyedSingleFlight` Stampede Coalescing**: When dozens of concurrent users request an uncached ticker or trigger 10-K ingestion simultaneously, only **1 leader thread** queries SEC EDGAR / ChromaDB while follower threads share the in-flight result in memory.
+  - **Two-Tier L1 + L2 Cache with Stale-While-Revalidate**: Bounded thread-safe L1 in-memory TTL LRU cache (`maxsize=256`, `<0.2ms` reads) backed by L2 SQLite WAL (`cache.db`), with automatic stale-cache fallback if upstream feeds experience transient throttling.
+  - **Outbound SEC Fair-Access Governor**: Token-bucket rate limiter + `BoundedSemaphore` capping outbound SEC EDGAR traffic safely below SEC's 10 req/sec threshold.
+  - **Sliding-Window Rate Limiter**: Bounded per-IP / per-user sliding-window limiter returning `HTTP 429` with `Retry-After` and `X-RateLimit-Remaining` headers.
+
+---
+
 ## REST API Endpoints
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Service health & active LLM/embedding provider metadata |
-| `GET` | `/api/company/{ticker}/overview` | Live quote, multiples, 5Y/1Y price series, 3–5Y XBRL financial statements & DCF defaults |
-| `POST` | `/api/company/{ticker}/ingest` | Extracts `Item 1`, `Item 1A`, and `Item 7` from latest 10-K into ChromaDB |
-| `POST` | `/api/company/{ticker}/ask` | Grounded 10-K Q&A returning inline `[chunk_id]` Markdown + verbatim citations with context |
-| `GET` | `/api/compare?ticker_a=NVDA&ticker_b=AMD` | Side-by-side normalized metrics + dual 10-K `Item 1A` risk cards |
-| `POST` | `/api/dcf/calculate` | Deterministic 5-year UFCF valuation, Gordon Growth Terminal Value & `5×5` sensitivity matrix |
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Public | Liveness check & active LLM/embedding provider metadata |
+| `GET` | `/api/system/metrics` | Analyst / Admin | Live cache hit ratio, SingleFlight coalescing & latency telemetry |
+| `POST` | `/api/auth/register` | Public | Register an Analyst account & issue signed JWT |
+| `POST` | `/api/auth/login` | Public | Authenticate Analyst credentials & issue signed JWT |
+| `GET` | `/api/auth/me` | Public / Bearer | Inspect active session principal (`guest`, `analyst`, `admin`) |
+| `GET` | `/api/company/{ticker}/overview` | Public / Bearer | Live quote, multiples, 5Y/1Y price series, 3–5Y XBRL statements & DCF defaults |
+| `POST` | `/api/company/{ticker}/ingest` | Public (`force`: Analyst) | Extracts `Item 1`, `Item 1A`, and `Item 7` from latest 10-K into ChromaDB |
+| `POST` | `/api/company/{ticker}/ask` | Public / Bearer | Grounded 10-K Q&A returning inline `[chunk_id]` Markdown + verbatim context citations |
+| `GET` | `/api/compare?ticker_a=NVDA&ticker_b=AMD` | Public / Bearer | Side-by-side normalized metrics + dual 10-K `Item 1A` risk cards |
+| `POST` | `/api/dcf/calculate` | Public / Bearer | Deterministic 5-year UFCF valuation, Gordon Growth Terminal Value & `5×5` sensitivity matrix |
 
 ---
 

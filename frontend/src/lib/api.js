@@ -1,13 +1,50 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const TOKEN_STORAGE_KEY = 'footnote_auth_token';
+const USER_STORAGE_KEY = 'footnote_auth_user';
+
+export function getStoredAuth() {
+  try {
+    const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    const rawUser = sessionStorage.getItem(USER_STORAGE_KEY);
+    return {
+      token: token || null,
+      user: rawUser ? JSON.parse(rawUser) : null,
+    };
+  } catch {
+    return { token: null, user: null };
+  }
+}
+
+export function setStoredAuth(token, user) {
+  try {
+    if (token && user) {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+      sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    } else {
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      sessionStorage.removeItem(USER_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 async function requestJson(path, options = {}) {
+  const { token } = getStoredAuth();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   });
+
+  if (res.status === 401 && token && !path.startsWith('/api/auth/login')) {
+    setStoredAuth(null, null);
+  }
 
   if (!res.ok) {
     let errMessage = `Request failed (${res.status})`;
@@ -23,6 +60,40 @@ async function requestJson(path, options = {}) {
   }
   return res.json();
 }
+
+/* Auth & Telemetry API */
+
+export async function registerAnalyst({ email, display_name, password }) {
+  const data = await requestJson('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, display_name, password }),
+  });
+  setStoredAuth(data.access_token, data.user);
+  return data;
+}
+
+export async function loginAnalyst({ email, password }) {
+  const data = await requestJson('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+  setStoredAuth(data.access_token, data.user);
+  return data;
+}
+
+export function logoutAnalyst() {
+  setStoredAuth(null, null);
+}
+
+export function fetchCurrentSession() {
+  return requestJson('/api/auth/me');
+}
+
+export function fetchSystemMetrics() {
+  return requestJson('/api/system/metrics');
+}
+
+/* Core Research Endpoints */
 
 export function fetchCompanyOverview(ticker) {
   return requestJson(`/api/company/${encodeURIComponent(ticker.trim().toUpperCase())}/overview`);
@@ -91,10 +162,6 @@ export function formatMultiple(value, suffix = 'x') {
   return `${Number(value).toFixed(2)}${suffix}`;
 }
 
-/**
- * Convert raw chunk ID like `NVDA_10K_Item1A_14` into `[Item 1A · ¶14]`
- * (or include ticker prefix in peer comparison mode).
- */
 export function formatCitationPillLabel(chunkId, includeTicker = false) {
   if (!chunkId) return 'Citation';
   const parts = String(chunkId).split('_');

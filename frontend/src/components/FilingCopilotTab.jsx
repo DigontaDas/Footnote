@@ -87,10 +87,10 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
       {/* Left Pane (60%): Research Chat */}
       <section
         aria-label="AI Filing Research Chat"
-        className="flex flex-col justify-between bg-deep-obsidian min-h-[calc(100vh-65px)]"
+        className="flex flex-col bg-deep-obsidian h-[calc(100vh-65px)] min-h-[680px]"
       >
         {/* Top Subtle Status Bar */}
-        <div className="px-4 sm:px-gutter-xl py-gutter-md border-b border-hairline-border flex items-center justify-between gap-gutter-md bg-deep-obsidian">
+        <div className="shrink-0 px-4 sm:px-gutter-xl py-gutter-md border-b border-hairline-border flex items-center justify-between gap-gutter-md bg-deep-obsidian">
           <div className="flex items-center gap-gutter-sm">
             <span
               className={`w-1.5 h-1.5 rounded-full inline-block ${
@@ -112,7 +112,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
         </div>
 
         {/* Chat Conversation Area */}
-        <div className="flex-1 px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl overflow-y-auto max-h-[calc(100vh-235px)]">
+        <div className="flex-1 min-h-0 px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl overflow-y-auto">
           {ingestState.loading && messages.length === 0 && (
             <div className="bg-elevated-charcoal border border-hairline-border rounded-[6px] p-gutter-lg space-y-3">
               <div className="flex items-center gap-gutter-sm">
