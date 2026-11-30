@@ -10,6 +10,7 @@ const TAB_TITLES = {
   copilot: 'AI Form 10-K Filing Copilot & Verbatim Citations',
   compare: 'Peer Valuation & 10-K Risk Factor Comparison',
   dcf: 'Deterministic 5-Year DCF Valuation & WACC Heatmap',
+  admin: 'Admin Control Center & Engine Telemetry',
 };
 
 function setMetaTag(selector, attrName, attrValue, contentValue) {
@@ -105,7 +106,9 @@ export function readInitialUrlState() {
     const params = new URLSearchParams(window.location.search);
     const ticker = params.get('ticker')?.trim().toUpperCase() || null;
     const tab = params.get('tab')?.trim().toLowerCase() || 'overview';
-    const validTab = ['overview', 'copilot', 'compare', 'dcf'].includes(tab) ? tab : 'overview';
+    const validTab = ['overview', 'copilot', 'compare', 'dcf', 'admin'].includes(tab)
+      ? tab
+      : 'overview';
     return { ticker, tab: validTab };
   } catch {
     return { ticker: null, tab: 'overview' };

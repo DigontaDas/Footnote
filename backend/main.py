@@ -32,8 +32,20 @@ from services.auth import (
     register_user,
     require_role,
 )
-from services.cache_store import get_cache_stats, init_cache_db
-from services.comparison import compare_peers
+from services.admin_control import (
+    AdminUnlockRequest,
+    CachePurgeRequest,
+    RoleUpdateRequest,
+    RuntimeConfigUpdate,
+    delete_chroma_ticker,
+    force_reindex_chroma_ticker,
+    get_admin_dashboard_snapshot,
+    unlock_admin_session,
+    update_runtime_config,
+    update_user_role,
+)
+from services.cache_store import clear_cache_entries, get_cache_stats, init_cache_db
+from services.comparison import compare_peers, compare_peers_metrics_fast
 from services.concurrency import SINGLEFLIGHT
 from services.dcf_engine import DCFInput, DCFOutput, calculate_dcf
 from services.llm_client import get_llm_config
@@ -79,7 +91,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
     expose_headers=["X-Request-ID", "X-Process-Time-Ms", "X-RateLimit-Limit", "X-RateLimit-Remaining"],
 )
@@ -184,6 +196,75 @@ def api_auth_me(principal: Principal = Depends(get_current_principal)) -> Dict[s
 
 
 # ---------------------------------------------------------------------------
+# Admin Control Center Endpoints (RBAC: Admin Role)
+# ---------------------------------------------------------------------------
+
+
+@app.post("/api/admin/unlock", tags=["Admin"])
+def api_admin_unlock(body: AdminUnlockRequest) -> Dict[str, Any]:
+    """Authenticate with ADMIN_PASSCODE to unlock the Admin Control Center."""
+    return unlock_admin_session(body.passcode)
+
+
+@app.get("/api/admin/dashboard", tags=["Admin"])
+def api_admin_dashboard(_admin: Principal = Depends(require_role("admin"))) -> Dict[str, Any]:
+    return get_admin_dashboard_snapshot(get_llm_config())
+
+
+@app.post("/api/admin/config", tags=["Admin"])
+def api_admin_update_config(
+    body: RuntimeConfigUpdate,
+    _admin: Principal = Depends(require_role("admin")),
+) -> Dict[str, Any]:
+    updated = update_runtime_config(body)
+    return {"status": "updated", "runtime_config": updated}
+
+
+@app.post("/api/admin/cache/purge", tags=["Admin"])
+def api_admin_purge_cache(
+    body: CachePurgeRequest,
+    _admin: Principal = Depends(require_role("admin")),
+) -> Dict[str, Any]:
+    return clear_cache_entries(scope=body.scope, target=body.target)
+
+
+@app.delete("/api/admin/chroma/{ticker}", tags=["Admin"])
+def api_admin_delete_chroma(
+    ticker: str,
+    _admin: Principal = Depends(require_role("admin")),
+) -> Dict[str, Any]:
+    try:
+        return delete_chroma_ticker(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/chroma/{ticker}/reindex", tags=["Admin"])
+def api_admin_reindex_chroma(
+    ticker: str,
+    request: Request,
+    _admin: Principal = Depends(require_role("admin")),
+) -> Dict[str, Any]:
+    try:
+        return force_reindex_chroma_ticker(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except TickerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, f"Admin force re-index for '{ticker}'", exc) from exc
+
+
+@app.post("/api/admin/users/{user_id}/role", tags=["Admin"])
+def api_admin_set_user_role(
+    user_id: int,
+    body: RoleUpdateRequest,
+    _admin: Principal = Depends(require_role("admin")),
+) -> Dict[str, Any]:
+    return update_user_role(user_id=user_id, new_role=body.role)
+
+
+# ---------------------------------------------------------------------------
 # Core Equity Research, RAG, Peer Comparison & DCF Endpoints
 # ---------------------------------------------------------------------------
 
@@ -284,6 +365,32 @@ def api_ask_company(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
         raise _safe_500(request, f"10-K RAG interrogation for '{clean_ticker}'", exc) from exc
+
+
+@app.get("/api/compare/fast", tags=["Peer Comparison"])
+def api_compare_peers_fast(
+    request: Request,
+    ticker_a: str = Query("NVDA", min_length=1, max_length=10),
+    ticker_b: str = Query("AMD", min_length=1, max_length=10),
+    _principal: Principal = Depends(get_current_principal),
+) -> Dict[str, Any]:
+    """Stage-1 instant normalized metrics table (<150ms) before 10-K risk cards complete."""
+    try:
+        clean_a = validate_ticker_symbol(ticker_a)
+        clean_b = validate_ticker_symbol(ticker_b)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if clean_a == clean_b:
+        raise HTTPException(status_code=400, detail="Please select two distinct stock tickers to compare.")
+    try:
+        return SINGLEFLIGHT.run(
+            f"compare_fast:{clean_a}:{clean_b}",
+            lambda: compare_peers_metrics_fast(ticker_a=clean_a, ticker_b=clean_b),
+        )
+    except TickerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _safe_500(request, f"Fast peer metrics '{clean_a}' vs '{clean_b}'", exc) from exc
 
 
 @app.get("/api/compare", tags=["Peer Comparison"])

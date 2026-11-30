@@ -163,3 +163,75 @@ def get_cache_stats() -> Dict[str, Any]:
             "l1_items": len(_L1_CACHE),
             "hit_ratio_pct": round(hit_ratio, 2),
         }
+
+
+def get_cache_namespace_summary() -> list[Dict[str, Any]]:
+    db_path = init_cache_db()
+    now = time.time()
+    with sqlite3.connect(str(db_path), timeout=15.0) as conn:
+        rows = conn.execute(
+            """
+            SELECT namespace,
+                   COUNT(*) AS entries,
+                   SUM(CASE WHEN expires_at >= ? THEN 1 ELSE 0 END) AS active_entries,
+                   SUM(LENGTH(payload_json)) AS total_bytes
+            FROM kv_cache
+            GROUP BY namespace
+            ORDER BY total_bytes DESC
+            """,
+            (now,),
+        ).fetchall()
+    return [
+        {
+            "namespace": r[0],
+            "entries": int(r[1] or 0),
+            "active_entries": int(r[2] or 0),
+            "size_kb": round(float(r[3] or 0) / 1024.0, 1),
+        }
+        for r in rows
+    ]
+
+
+def clear_cache_entries(scope: str = "l1", target: Optional[str] = None) -> Dict[str, Any]:
+    db_path = init_cache_db()
+    removed_l2 = 0
+
+    with _L1_LOCK:
+        if scope in ("l1", "all"):
+            removed_l1 = len(_L1_CACHE)
+            _L1_CACHE.clear()
+        elif scope == "ticker" and target:
+            t_up = target.strip().upper()
+            keys = [k for k in _L1_CACHE if k.endswith(f":{t_up}") or f":{t_up}_" in k or k.endswith(f"_{t_up}")]
+            for k in keys:
+                _L1_CACHE.pop(k, None)
+            removed_l1 = len(keys)
+        elif scope == "namespace" and target:
+            keys = [k for k in _L1_CACHE if k.startswith(f"{target}:")]
+            for k in keys:
+                _L1_CACHE.pop(k, None)
+            removed_l1 = len(keys)
+        else:
+            removed_l1 = 0
+
+    if scope != "l1":
+        with sqlite3.connect(str(db_path), timeout=15.0) as conn:
+            if scope == "all":
+                cur = conn.execute("DELETE FROM kv_cache")
+                removed_l2 = cur.rowcount
+            elif scope == "expired":
+                cur = conn.execute("DELETE FROM kv_cache WHERE expires_at < ?", (time.time(),))
+                removed_l2 = cur.rowcount
+            elif scope == "ticker" and target:
+                t_up = target.strip().upper()
+                cur = conn.execute(
+                    "DELETE FROM kv_cache WHERE ticker = ? OR ticker LIKE ? OR ticker LIKE ?",
+                    (t_up, f"{t_up}_%", f"%_{t_up}"),
+                )
+                removed_l2 = cur.rowcount
+            elif scope == "namespace" and target:
+                cur = conn.execute("DELETE FROM kv_cache WHERE namespace = ?", (target,))
+                removed_l2 = cur.rowcount
+            conn.commit()
+
+    return {"scope": scope, "target": target, "removed_l1": removed_l1, "removed_l2": removed_l2}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   fetchPeerComparison,
+  fetchPeerComparisonFast,
   formatCompactCurrency,
   formatMultiple,
   formatPercent,
@@ -35,6 +36,7 @@ export default function PeerCompareTab({ activeTicker }) {
   const [customTickerInput, setCustomTickerInput] = useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [loadingRisks, setLoadingRisks] = useState(false);
   const [error, setError] = useState('');
   const [selectedCitation, setSelectedCitation] = useState(null);
 
@@ -51,17 +53,38 @@ export default function PeerCompareTab({ activeTicker }) {
     let cancelled = false;
     async function load() {
       setLoading(true);
+      setLoadingRisks(true);
       setError('');
+      setSelectedCitation(null);
+
+      // Stage 1: Instant parallel metrics table (<150ms) so the UI never waits on 10-K AI synthesis
+      fetchPeerComparisonFast(tickerA, tickerB)
+        .then((fastRes) => {
+          if (!cancelled) {
+            setData((prev) => prev || fastRes);
+            setLoading(false);
+            if (!fastRes.partial_metrics_only) {
+              setLoadingRisks(false);
+              setSelectedCitation(fastRes.citations?.[0] || null);
+            }
+          }
+        })
+        .catch(() => {});
+
+      // Stage 2: Full parallel Item 1A Risk Factor comparison
       try {
-        const res = await fetchPeerComparison(tickerA, tickerB);
+        const fullRes = await fetchPeerComparison(tickerA, tickerB);
         if (!cancelled) {
-          setData(res);
-          setSelectedCitation(res.citations?.[0] || null);
+          setData(fullRes);
+          setSelectedCitation(fullRes.citations?.[0] || null);
         }
       } catch (err) {
         if (!cancelled) setError(err.message || 'Failed to run peer comparison.');
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setLoadingRisks(false);
+        }
       }
     }
     load();
@@ -477,7 +500,30 @@ export default function PeerCompareTab({ activeTicker }) {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
-              {[data.company_a, data.company_b].map((comp) => (
+              {loadingRisks && (!data.company_a.risks || !data.company_b.risks) ? (
+                [data.company_a, data.company_b].map((comp) => (
+                  <article
+                    key={comp.ticker}
+                    className="glass-card h-full rounded-[6px] p-gutter-lg flex flex-col gap-gutter-md"
+                  >
+                    <div className="flex items-center justify-between border-b border-white/10 pb-gutter-sm">
+                      <span className="font-display text-headline-lg text-crisp-off-white">
+                        {comp.company_name}
+                      </span>
+                      <span className="font-mono text-mono-sm text-warm-gold animate-pulse">
+                        Analyzing 10-K Item 1A...
+                      </span>
+                    </div>
+                    <div className="space-y-3 py-2">
+                      <div className="h-4 w-3/4 rounded-sm bg-surface-subtle skeleton-shimmer" />
+                      <div className="h-3 w-full rounded-sm bg-surface-subtle skeleton-shimmer" />
+                      <div className="h-4 w-2/3 rounded-sm bg-surface-subtle skeleton-shimmer mt-4" />
+                      <div className="h-3 w-5/6 rounded-sm bg-surface-subtle skeleton-shimmer" />
+                    </div>
+                  </article>
+                ))
+              ) : (
+              [data.company_a, data.company_b].map((comp) => (
                 <article
                   key={comp.ticker}
                   className="glass-card glass-card-interactive h-full rounded-[6px] p-gutter-lg flex flex-col justify-between gap-gutter-md"
@@ -531,7 +577,8 @@ export default function PeerCompareTab({ activeTicker }) {
                     </ul>
                   </div>
                 </article>
-              ))}
+              ))
+              )}
             </div>
 
             {/* Verbatim 10-K Excerpt Audit Bar when a Risk Citation Pill is active */}

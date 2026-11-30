@@ -2,6 +2,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import {
   fetchCompanyOverview,
   fetchLiveQuote,
+  fetchPeerComparison,
+  getSmartDefaultPeer,
   getStoredAuth,
   ingestCompanyFiling,
 } from './lib/api';
@@ -10,12 +12,14 @@ import TopCommandBar from './components/TopCommandBar';
 import LandingHero from './components/LandingHero';
 import Footer3D from './components/Footer3D';
 import AuthModal from './components/AuthModal';
+import UserGuideModal from './components/UserGuideModal';
 
 /* Route/Tab Code-Splitting for Blazing-Fast Initial Page Load */
 const OverviewTab = lazy(() => import('./components/OverviewTab'));
 const FilingCopilotTab = lazy(() => import('./components/FilingCopilotTab'));
 const PeerCompareTab = lazy(() => import('./components/PeerCompareTab'));
 const DcfLabTab = lazy(() => import('./components/DcfLabTab'));
+const AdminTab = lazy(() => import('./components/AdminTab'));
 
 function TabLoadingFallback() {
   return (
@@ -37,6 +41,7 @@ export default function App() {
 
   const [authUser, setAuthUser] = useState(() => getStoredAuth().user);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
 
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
   const [priceFlashDirection, setPriceFlashDirection] = useState(null);
@@ -84,6 +89,7 @@ export default function App() {
         const data = await fetchCompanyOverview(sym);
         setActiveTicker(data.ticker);
         setOverview(data);
+        setActiveTab((prev) => (prev === 'admin' ? 'overview' : prev));
 
         if (data.rag_status?.indexed) {
           setIngestState({
@@ -96,6 +102,12 @@ export default function App() {
         } else {
           triggerBackgroundIngest(data.ticker);
         }
+
+        // Background prefetch default Peer Compare pair so switching to Peer Compare is 0ms instant
+        const defaultPeer = getSmartDefaultPeer(data.ticker);
+        setTimeout(() => {
+          fetchPeerComparison(data.ticker, defaultPeer).catch(() => {});
+        }, 450);
       } catch (err) {
         const msg = err.message || `Could not load equity data for '${sym}'.`;
         if (!activeTicker) {
@@ -162,9 +174,26 @@ export default function App() {
   const handleGoHome = useCallback(() => {
     setActiveTicker(null);
     setOverview(null);
+    setActiveTab('overview');
     setLandingError('');
     setWorkspaceError('');
   }, []);
+
+  const handleGuideJump = useCallback(
+    (targetTab) => {
+      if (targetTab === 'admin') {
+        setActiveTab('admin');
+        return;
+      }
+      if (!activeTicker) {
+        handleSelectTicker('NVDA');
+      }
+      setActiveTab(targetTab);
+    },
+    [activeTicker, handleSelectTicker]
+  );
+
+  const showLanding = !activeTicker && activeTab !== 'admin';
 
   return (
     <div className="obsidian-textured-bg min-h-screen flex flex-col text-crisp-off-white">
@@ -178,6 +207,7 @@ export default function App() {
         loadingOverview={loadingOverview}
         authUser={authUser}
         onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenGuide={() => setGuideModalOpen(true)}
         autoSyncEnabled={autoSyncEnabled}
         onToggleAutoSync={() => setAutoSyncEnabled((v) => !v)}
         priceFlashDirection={priceFlashDirection}
@@ -198,15 +228,27 @@ export default function App() {
         </div>
       )}
 
-      {!activeTicker ? (
+      {showLanding ? (
         <LandingHero
           onSelectTicker={handleSelectTicker}
           loadingTicker={loadingOverview ? '...' : null}
           errorMsg={landingError}
+          onOpenGuide={() => setGuideModalOpen(true)}
         />
       ) : (
         <Suspense fallback={<TabLoadingFallback />}>
-          {activeTab === 'overview' && (
+          {activeTab === 'admin' && (
+            <AdminTab
+              authUser={authUser}
+              onAuthChange={setAuthUser}
+              onSelectTicker={(sym) => {
+                setActiveTab('overview');
+                handleSelectTicker(sym);
+              }}
+            />
+          )}
+
+          {activeTicker && activeTab === 'overview' && (
             <OverviewTab
               overview={overview}
               loading={loadingOverview}
@@ -215,7 +257,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'copilot' && (
+          {activeTicker && activeTab === 'copilot' && (
             <FilingCopilotTab
               ticker={activeTicker}
               overview={overview}
@@ -224,9 +266,11 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'compare' && <PeerCompareTab activeTicker={activeTicker} />}
+          {activeTicker && activeTab === 'compare' && (
+            <PeerCompareTab activeTicker={activeTicker} />
+          )}
 
-          {activeTab === 'dcf' && <DcfLabTab overview={overview} />}
+          {activeTicker && activeTab === 'dcf' && <DcfLabTab overview={overview} />}
         </Suspense>
       )}
 
@@ -234,6 +278,7 @@ export default function App() {
         activeTicker={activeTicker}
         onSelectTicker={handleSelectTicker}
         onNavigateTab={setActiveTab}
+        onOpenGuide={() => setGuideModalOpen(true)}
       />
 
       <AuthModal
@@ -241,6 +286,12 @@ export default function App() {
         onClose={() => setAuthModalOpen(false)}
         authUser={authUser}
         onAuthChange={setAuthUser}
+      />
+
+      <UserGuideModal
+        isOpen={guideModalOpen}
+        onClose={() => setGuideModalOpen(false)}
+        onJumpToModule={handleGuideJump}
       />
     </div>
   );

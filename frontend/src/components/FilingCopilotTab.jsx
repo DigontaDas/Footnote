@@ -15,6 +15,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
   const [asking, setAsking] = useState(false);
   const [selectedCitation, setSelectedCitation] = useState(null);
   const [activeCitationsPool, setActiveCitationsPool] = useState([]);
+  const [mobilePane, setMobilePane] = useState('chat'); // 'chat' | 'source' for <1024px devices
   const chatEndRef = useRef(null);
 
   useEffect(() => {
@@ -76,6 +77,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
       setActiveCitationsPool(pool);
     }
     setSelectedCitation(cit);
+    setMobilePane('source');
   };
 
   const filingYearLabel = ingestState.filingDate
@@ -83,11 +85,39 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
     : 'Latest Form 10-K';
 
   return (
-    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto grid grid-cols-1 lg:grid-cols-[60fr_40fr] border-x border-white/10 glass-card rounded-none">
+    <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto flex flex-col lg:grid lg:grid-cols-[60fr_40fr] border-x border-white/10 glass-card rounded-none">
+      {/* Mobile / Tablet Pane Switcher (<1024px) */}
+      <div className="lg:hidden grid grid-cols-2 p-2 gap-2 border-b border-white/10 bg-[#0A0C11]/90 sticky top-[104px] z-20">
+        <button
+          type="button"
+          onClick={() => setMobilePane('chat')}
+          className={`py-2 rounded-sm font-mono text-mono-sm transition-colors cursor-pointer ${
+            mobilePane === 'chat'
+              ? 'bg-gold-tint border border-warm-gold text-warm-gold font-semibold'
+              : 'glass-well text-muted-slate'
+          }`}
+        >
+          Research Chat
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('source')}
+          className={`py-2 rounded-sm font-mono text-mono-sm transition-colors cursor-pointer ${
+            mobilePane === 'source'
+              ? 'bg-gold-tint border border-warm-gold text-warm-gold font-semibold'
+              : 'glass-well text-muted-slate'
+          }`}
+        >
+          Verbatim Source {selectedCitation ? `(¶${selectedCitation.paragraph_num})` : ''}
+        </button>
+      </div>
+
       {/* Left Pane (60%): Research Chat */}
       <section
         aria-label="AI Filing Research Chat"
-        className="flex flex-col bg-[#08090C]/70 h-[calc(100vh-65px)] min-h-[680px]"
+        className={`${
+          mobilePane === 'source' ? 'hidden lg:flex' : 'flex'
+        } flex-col bg-[#08090C]/70 h-[calc(100vh-145px)] lg:h-[calc(100vh-65px)] min-h-[540px] lg:min-h-[680px]`}
       >
         {/* Top Subtle Status Bar */}
         <div className="shrink-0 px-4 sm:px-gutter-xl py-gutter-md border-b border-white/10 flex items-center justify-between gap-gutter-md bg-[#0A0C11]/80">
@@ -271,7 +301,9 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
       {/* Right Pane (40%): Source Verification Drawer */}
       <aside
         aria-label="Source Verification Drawer"
-        className="flex flex-col bg-[#0F1219]/85 border-t lg:border-t-0 lg:border-l border-white/10"
+        className={`${
+          mobilePane === 'chat' ? 'hidden lg:flex' : 'flex'
+        } flex-col bg-[#0F1219]/85 border-t lg:border-t-0 lg:border-l border-white/10 min-h-[520px]`}
       >
         {/* Drawer Header */}
         <header className="px-gutter-lg py-gutter-md border-b border-white/10 flex flex-wrap items-center justify-between gap-gutter-sm">

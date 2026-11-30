@@ -177,11 +177,79 @@ export function askCompanyFiling(ticker, question) {
   });
 }
 
+export function clearClientCache() {
+  CLIENT_CACHE.clear();
+}
+
+export function fetchPeerComparisonFast(tickerA, tickerB) {
+  const cleanA = tickerA.trim().toUpperCase();
+  const cleanB = tickerB.trim().toUpperCase();
+  const fullHit = getCachedClient(`compare:${cleanA}:${cleanB}`);
+  if (fullHit) return Promise.resolve(fullHit);
+  const params = new URLSearchParams({ ticker_a: cleanA, ticker_b: cleanB });
+  return cachedGet(`compare_fast:${cleanA}:${cleanB}`, `/api/compare/fast?${params.toString()}`, 60_000);
+}
+
 export function fetchPeerComparison(tickerA, tickerB) {
   const cleanA = tickerA.trim().toUpperCase();
   const cleanB = tickerB.trim().toUpperCase();
   const params = new URLSearchParams({ ticker_a: cleanA, ticker_b: cleanB });
-  return cachedGet(`compare:${cleanA}:${cleanB}`, `/api/compare?${params.toString()}`, 120_000);
+  return cachedGet(`compare:${cleanA}:${cleanB}`, `/api/compare?${params.toString()}`, 180_000);
+}
+
+/* Admin Control Center Endpoints */
+
+export async function unlockAdminSession(passcode) {
+  const data = await requestJson('/api/admin/unlock', {
+    method: 'POST',
+    body: JSON.stringify({ passcode }),
+  });
+  setStoredAuth(data.access_token, data.user);
+  return data;
+}
+
+export function fetchAdminDashboard() {
+  return requestJson('/api/admin/dashboard');
+}
+
+export function updateAdminRuntimeConfig(payload) {
+  return requestJson('/api/admin/config', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function purgeAdminCache(scope, target = null) {
+  const res = await requestJson('/api/admin/cache/purge', {
+    method: 'POST',
+    body: JSON.stringify({ scope, target }),
+  });
+  clearClientCache();
+  return res;
+}
+
+export async function deleteAdminChromaTicker(ticker) {
+  const res = await requestJson(`/api/admin/chroma/${encodeURIComponent(ticker.trim().toUpperCase())}`, {
+    method: 'DELETE',
+  });
+  clearClientCache();
+  return res;
+}
+
+export async function reindexAdminChromaTicker(ticker) {
+  const res = await requestJson(
+    `/api/admin/chroma/${encodeURIComponent(ticker.trim().toUpperCase())}/reindex`,
+    { method: 'POST' }
+  );
+  clearClientCache();
+  return res;
+}
+
+export function updateAdminUserRole(userId, role) {
+  return requestJson(`/api/admin/users/${userId}/role`, {
+    method: 'POST',
+    body: JSON.stringify({ role }),
+  });
 }
 
 export function calculateDcfValuation(payload) {

@@ -267,15 +267,15 @@ body {
    ========================================================================== */
 
 .text-display-lg {
-  font-size: 36px;
-  line-height: 42px;
+  font-size: clamp(24px, 4.8vw, 36px);
+  line-height: 1.16;
   letter-spacing: -0.5px;
   font-weight: 600;
 }
 
 .text-headline-lg {
-  font-size: 28px;
-  line-height: 34px;
+  font-size: clamp(19px, 3.6vw, 28px);
+  line-height: 1.22;
   letter-spacing: -0.25px;
   font-weight: 600;
 }
@@ -405,6 +405,32 @@ input[type="range"].dcf-slider::-moz-range-thumb {
   background: linear-gradient(145deg, #F5DC82 0%, #D4AF37 55%, #9B7B1C 100%);
   border: 1px solid #0A0B0E;
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  input[type="range"].dcf-slider {
+    height: 7px;
+  }
+  input[type="range"].dcf-slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: rgba(16, 19, 27, 0.96);
+  backdrop-filter: blur(8px);
 }
 
 /* Precision thin scrollbars */

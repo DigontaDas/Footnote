@@ -58,25 +58,58 @@
       rel="stylesheet"
     />
 
-    <!-- Schema.org JSON-LD Structured Data -->
+    <!-- Schema.org JSON-LD Structured Data (WebApplication + FAQPage) -->
     <script type="application/ld+json" id="ld-json-app">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Footnote",
-        "applicationCategory": "FinanceApplication",
-        "operatingSystem": "Web",
-        "description": "Institutional AI Equity Research & Earnings Intelligence Copilot for interrogating SEC Form 10-K filings with verbatim citations, comparing peers side-by-side, and running deterministic DCF valuations.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "featureList": [
-          "SEC EDGAR Form 10-K Verbatim RAG Copilot",
-          "Standardized Multi-Year XBRL Income, Balance Sheet & Cash Flow Statements",
-          "Side-by-Side Peer Comparison & Item 1A Risk Factor Divergence",
-          "Deterministic 5-Year Gordon Growth DCF Valuation & 5x5 Sensitivity Matrix"
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Footnote",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web, iOS, Android, Desktop",
+            "description": "Institutional AI Equity Research & Earnings Intelligence Copilot for interrogating SEC Form 10-K filings with verbatim citations, comparing peers side-by-side, and running deterministic DCF valuations.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "SEC EDGAR Form 10-K Verbatim RAG Copilot",
+              "Standardized Multi-Year XBRL Income, Balance Sheet & Cash Flow Statements",
+              "Side-by-Side Peer Comparison & Item 1A Risk Factor Divergence",
+              "Deterministic 5-Year Gordon Growth DCF Valuation & 5x5 Sensitivity Matrix"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Where does Footnote source its financial statements and Form 10-K filings?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Primary filing text (Item 1, Item 1A, and Item 7) and standardized XBRL statements are fetched directly from official SEC EDGAR filings via edgartools, paired with live market quotes via Yahoo Finance."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Footnote prevent AI hallucinations in the Filing Copilot?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every 10-K section is split into paragraph-preserving chunks in ChromaDB. Claims cite inline [Item 1A · ¶14] pills linked to verbatim paragraphs and SHA-256 verification digests."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does the DCF Valuation Lab use AI or deterministic financial math?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "100% deterministic pure-Python math computing 5-year Unlevered Free Cash Flow, Gordon Growth Terminal Value, and a 5x5 WACC vs. Terminal Growth sensitivity matrix."
+                }
+              }
+            ]
+          }
         ]
       }
     </script>

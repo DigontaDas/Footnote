@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { prefetchTickerOverview } from '../lib/api';
+import ParticleField from './ParticleField';
 import ScrollReveal from './ScrollReveal';
 
 const QUICK_LAUNCH_TICKERS = [
@@ -31,7 +32,12 @@ const WORKFLOW_STEPS = [
   },
 ];
 
-export default function LandingHero({ onSelectTicker, loadingTicker, errorMsg }) {
+export default function LandingHero({
+  onSelectTicker,
+  loadingTicker,
+  errorMsg,
+  onOpenGuide,
+}) {
   const [query, setQuery] = useState('');
 
   const handleSubmit = (e) => {
@@ -43,16 +49,31 @@ export default function LandingHero({ onSelectTicker, loadingTicker, errorMsg })
   };
 
   return (
-    <main className="relative z-10 w-full max-w-[1160px] mx-auto px-4 sm:px-gutter-xl pt-16 pb-10 flex-1 flex flex-col">
+    <div className="relative overflow-hidden flex-1 flex flex-col">
+      {/* Interactive 60fps Gold & Obsidian Dust Particle Scatter Canvas */}
+      <ParticleField />
+
+      <main className="relative z-10 w-full max-w-[1160px] mx-auto px-4 sm:px-gutter-xl pt-12 sm:pt-16 pb-10 flex-1 flex flex-col">
       {/* Above-the-Fold Command Hero */}
       <ScrollReveal className="max-w-[920px] mx-auto w-full">
-        <div className="inline-flex w-fit items-center gap-gutter-sm px-3 py-1 rounded-sm bg-gold-tint/85 border border-warm-gold/40 shadow-[0_0_20px_rgba(212,175,55,0.15)] mb-gutter-md">
-          <span className="material-symbols-outlined text-[14px] text-warm-gold" aria-hidden="true">
-            auto_awesome
-          </span>
-          <span className="font-mono text-mono-sm text-warm-gold uppercase tracking-wider">
-            AI Equity Research &amp; Earnings Intelligence Copilot
-          </span>
+        <div className="flex flex-wrap items-center gap-2.5 mb-gutter-md">
+          <div className="inline-flex w-fit items-center gap-gutter-sm px-3 py-1 rounded-sm bg-gold-tint/85 border border-warm-gold/40 shadow-[0_0_20px_rgba(212,175,55,0.15)]">
+            <span className="material-symbols-outlined text-[14px] text-warm-gold" aria-hidden="true">
+              auto_awesome
+            </span>
+            <span className="font-mono text-mono-sm text-warm-gold uppercase tracking-wider">
+              AI Equity Research &amp; Earnings Intelligence Copilot
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm glass-card font-mono text-mono-sm text-crisp-off-white hover:border-warm-gold hover:text-warm-gold transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[14px] text-warm-gold">menu_book</span>
+            <span>How to Use Guide</span>
+          </button>
         </div>
 
         <h1 className="font-display text-4xl sm:text-6xl md:text-[64px] leading-[1.06] tracking-[-0.6px] text-crisp-off-white text-balance">
@@ -249,6 +270,7 @@ export default function LandingHero({ onSelectTicker, loadingTicker, errorMsg })
           ))}
         </div>
       </section>
-    </main>
+      </main>
+    </div>
   );
 }

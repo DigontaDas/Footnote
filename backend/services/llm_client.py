@@ -1,39 +1,55 @@
 """
-Unified LLM & Embedding Abstraction Layer supporting:
-- OpenAI (`LLM_PROVIDER=openai`)
-- Google Gemini (`LLM_PROVIDER=gemini`)
-- Local Ollama (`LLM_PROVIDER=ollama`)
-- Deterministic Grounded Extractive Synthesizer fallback when no API key / Ollama daemon is active,
-  ensuring zero-friction local evaluation while preserving strict inline `[chunk_id]` citations.
+High-Speed Unified LLM Abstraction Layer (`services/llm_client.py`):
+- Reuses persistent SDK HTTP clients & TLS connection pools across requests
+- Checks `.env` mtime before re-parsing disk files (zero I/O overhead on hot path)
+- Applies `thinking_budget=0` on Gemini 2.5 Flash for sub-second grounded RAG & Peer Compare synthesis
+- Honors live Admin Control Center runtime overrides (`llm_provider`, `llm_model`)
 """
 
 from __future__ import annotations
 
-import json
 import os
 import re
+import threading
 from typing import Any, Dict, List, Optional
 
 import httpx
 from dotenv import load_dotenv
 
-# Load .env from project root or backend folder
-load_dotenv()
-load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
-
-
 _ROOT_ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 _BACKEND_ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
+_ENV_MTIMES: Dict[str, float] = {}
+_CLIENT_CACHE_LOCK = threading.Lock()
+_GEMINI_CLIENTS: Dict[str, Any] = {}
+_OPENAI_CLIENTS: Dict[str, Any] = {}
+
+
+def _reload_env_if_modified() -> None:
+    for path in (_BACKEND_ENV_PATH, _ROOT_ENV_PATH):
+        if os.path.exists(path):
+            mtime = os.path.getmtime(path)
+            if _ENV_MTIMES.get(path) != mtime:
+                load_dotenv(path, override=True)
+                _ENV_MTIMES[path] = mtime
+
 
 def get_llm_config() -> Dict[str, str]:
-    # Dynamically reload .env changes so adding/updating API keys works without manual server restarts
-    if os.path.exists(_BACKEND_ENV_PATH):
-        load_dotenv(_BACKEND_ENV_PATH, override=True)
-    if os.path.exists(_ROOT_ENV_PATH):
-        load_dotenv(_ROOT_ENV_PATH, override=True)
+    _reload_env_if_modified()
 
-    provider = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
+    # Check Admin runtime overrides if active
+    override_provider = None
+    override_model = None
+    try:
+        from .admin_control import get_runtime_overrides
+
+        ov = get_runtime_overrides()
+        override_provider = ov.get("llm_provider")
+        override_model = ov.get("llm_model")
+    except Exception:
+        pass
+
+    provider = (override_provider or os.getenv("LLM_PROVIDER", "gemini")).strip().lower()
     api_key = (
         os.getenv("LLM_API_KEY", "").strip()
         or os.getenv("GEMINI_API_KEY", "").strip()
@@ -43,8 +59,13 @@ def get_llm_config() -> Dict[str, str]:
         "openai": "gpt-4o-mini",
         "gemini": "gemini-2.5-flash",
         "ollama": "llama3.1",
+        "extractive": "deterministic-sec-extractive",
     }
-    model = os.getenv("LLM_MODEL", "").strip() or default_models.get(provider, "gemini-2.5-flash")
+    model = (
+        override_model
+        or os.getenv("LLM_MODEL", "").strip()
+        or default_models.get(provider, "gemini-2.5-flash")
+    )
     embedding_model = os.getenv("EMBEDDING_MODEL", "default").strip()
     ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/")
     return {
@@ -56,41 +77,10 @@ def get_llm_config() -> Dict[str, str]:
     }
 
 
-def generate_grounded_completion(
-    system_prompt: str,
-    user_prompt: str,
-    temperature: float = 0.1,
-) -> Optional[str]:
-    """
-    Execute a grounded LLM completion across OpenAI, Gemini, or local Ollama.
-    Returns None if no live provider is configured/reachable so the caller can invoke
-    a deterministic grounded excerpt synthesis without crashing.
-    """
-    cfg = get_llm_config()
-    provider = cfg["provider"]
-    api_key = cfg["api_key"]
-    model = cfg["model"]
-
-    try:
-        if provider == "openai":
-            if not api_key:
-                return None
-            from openai import OpenAI
-
-            client = OpenAI(api_key=api_key)
-            resp = client.chat.completions.create(
-                model=model,
-                temperature=temperature,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            )
-            return (resp.choices[0].message.content or "").strip()
-
-        if provider == "gemini":
-            if not api_key:
-                return None
+def _get_gemini_client(api_key: str):
+    with _CLIENT_CACHE_LOCK:
+        client = _GEMINI_CLIENTS.get(api_key)
+        if client is None:
             from google import genai
             from google.genai import types
 
@@ -98,18 +88,88 @@ def generate_grounded_completion(
                 api_key=api_key,
                 http_options=types.HttpOptions(api_version="v1beta"),
             )
+            _GEMINI_CLIENTS[api_key] = client
+        return client
+
+
+def _get_openai_client(api_key: str):
+    with _CLIENT_CACHE_LOCK:
+        client = _OPENAI_CLIENTS.get(api_key)
+        if client is None:
+            from openai import OpenAI
+
+            client = OpenAI(api_key=api_key)
+            _OPENAI_CLIENTS[api_key] = client
+        return client
+
+
+def generate_grounded_completion(
+    system_prompt: str,
+    user_prompt: str,
+    temperature: float = 0.1,
+    json_mode: bool = False,
+    max_output_tokens: int = 900,
+) -> Optional[str]:
+    """
+    Execute a low-latency grounded LLM completion across Gemini, OpenAI, or Ollama.
+    Returns None when `provider == 'extractive'` or no live provider is configured.
+    """
+    cfg = get_llm_config()
+    provider = cfg["provider"]
+    api_key = cfg["api_key"]
+    model = cfg["model"]
+
+    if provider == "extractive":
+        return None
+
+    try:
+        if provider == "openai":
+            if not api_key:
+                return None
+            client = _get_openai_client(api_key)
+            kwargs: Dict[str, Any] = {
+                "model": model,
+                "temperature": temperature,
+                "max_tokens": max_output_tokens,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            }
+            if json_mode:
+                kwargs["response_format"] = {"type": "json_object"}
+            resp = client.chat.completions.create(**kwargs)
+            return (resp.choices[0].message.content or "").strip()
+
+        if provider == "gemini":
+            if not api_key:
+                return None
+            from google.genai import types
+
+            client = _get_gemini_client(api_key)
+            gen_kwargs: Dict[str, Any] = {
+                "system_instruction": system_prompt,
+                "temperature": temperature,
+                "max_output_tokens": max_output_tokens,
+            }
+            if json_mode:
+                gen_kwargs["response_mime_type"] = "application/json"
+            # Disable slow multi-second internal thinking budget on 2.5-flash for crisp sub-second RAG
+            if "2.5-flash" in model:
+                try:
+                    gen_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+                except Exception:
+                    pass
+
             resp = client.models.generate_content(
                 model=model,
                 contents=user_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=temperature,
-                ),
+                config=types.GenerateContentConfig(**gen_kwargs),
             )
             return (resp.text or "").strip()
 
         if provider == "ollama":
-            with httpx.Client(timeout=45.0) as client:
+            with httpx.Client(timeout=35.0) as client:
                 resp = client.post(
                     f"{cfg['ollama_url']}/api/chat",
                     json={
@@ -136,9 +196,7 @@ def generate_grounded_completion(
 
 def extractive_grounded_answer(ticker: str, question: str, chunks: List[Dict[str, Any]]) -> str:
     """
-    Deterministic grounded SEC filing synthesizer when no external LLM API key is configured.
-    Strictly extracts verbatim evidence sentences from the retrieved ChromaDB chunks and cites
-    each claim inline with `[chunk_id]`, never inventing numbers or external facts.
+    Deterministic grounded SEC filing synthesizer when in extractive mode or without an API key.
     """
     if not chunks:
         return f"No relevant excerpts were found in the indexed {ticker.upper()} 10-K filing for this query."
@@ -178,7 +236,6 @@ def extractive_grounded_answer(ticker: str, question: str, chunks: List[Dict[str
         if not text:
             continue
 
-        # Split chunk into clean sentences and score overlap with question keywords + financial figures
         sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"])", text)
         scored_sentences = []
         for s in sentences:
