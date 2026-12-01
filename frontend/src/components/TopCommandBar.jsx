@@ -11,7 +11,8 @@ import { formatPercent, formatPrice, prefetchTickerOverview, searchGlobalStocks 
 import { searchStockDirectory } from '../lib/stocks';
 
 const TABS = [
-  { id: 'overview', label: 'Overview' },
+  { id: 'home', label: 'Home' },
+  { id: 'overview', label: 'Financials' },
   { id: 'copilot', label: 'Filings' },
   { id: 'compare', label: 'Compare' },
   { id: 'dcf', label: 'Valuation' },
@@ -204,6 +205,10 @@ export default function TopCommandBar({
   };
 
   const goToTab = (tabId) => {
+    if (tabId === 'home') {
+      onGoHome();
+      return;
+    }
     if (!activeTicker && tabId !== 'admin') onSelectTicker('NVDA');
     onTabChange(tabId);
   };
@@ -356,7 +361,7 @@ export default function TopCommandBar({
             <nav aria-label="Workspace navigation" className="hidden lg:flex items-stretch h-14 mr-3">
               <div role="tablist" className="flex items-stretch gap-5">
                 {TABS.map(({ id, label }) => {
-                  const active = isWorkspaceActive && activeTab === id;
+                  const active = id === 'home' ? !isWorkspaceActive && activeTab !== 'admin' : isWorkspaceActive && activeTab === id;
                   return (
                     <button
                       key={id}
@@ -474,7 +479,7 @@ export default function TopCommandBar({
 
             <nav aria-label="Mobile workspace navigation" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {TABS.map(({ id, label }) => {
-                const active = isWorkspaceActive && activeTab === id;
+                const active = id === 'home' ? !isWorkspaceActive && activeTab !== 'admin' : isWorkspaceActive && activeTab === id;
                 return (
                   <button
                     key={id}

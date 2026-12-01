@@ -41,8 +41,10 @@ flowchart LR
     API --> Markets["SEC EDGAR · Yahoo Finance · Finnhub · DSE Bangladesh"]
 ```
 
-### Security & Reliability Highlights
-- **Application-Layer WAF**: Inspects URLs, query strings and `POST/PUT/PATCH` JSON request bodies against XSS, SQL injection, path traversal and null bytes (`400` block).
+### Innovative UX, Technical SEO & Production Engineering
+- **Dynamic Technical SEO & Schema.org JSON-LD**: Automatically synchronizes `<title>`, `<meta name="description">`, Open Graph, Twitter cards, canonical URLs (`https://footnote-stock.vercel.app/?ticker=...`) and dynamic `Corporation` + `WebApplication` Schema.org JSON-LD per stock for search engine rich results.
+- **Zero-Image Atmospheric Design & GPU Micro-Interactions**: Pure-CSS deep-space nebula + architectural grid (`0 KB` background downloads), unified spinning 3D CSS Cube `[1]` emblem matching the favicon and Windows `.exe` icon, ambient backlit hover glow, floating currency glyph particle canvas (`$`, `€`, `£`, `¥`, `₹`, `₣`, `₩`, `¢`) and a dismissible floating-on-water live market ripple pill.
+- **Application-Layer WAF & Security**: Inspects URLs, query strings and `POST/PUT/PATCH` JSON request bodies against XSS, SQL injection, path traversal and null bytes (`400` block).
 - **JWT & Admin Protection**: Hidden operator console (`Ctrl+Shift+A` / `/?tab=admin`) with explicit `HS256` JWT header validation (blocks `alg=none`), constant-time passcode checks and bounded IP brute-force lockout (`5` attempts / `15` min).
 - **OWASP & DoS Guards**: `64 KB` request body cap (`413`), sliding-window rate limiter (`429`), strict `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `COOP`, `CORP` and `html.escape` email sanitization.
 - **Zero-OOM 512 MB Cloud Mode**: Automatically switches to lightweight SQLite Okapi BM25 lexical RAG and plain-text SEC extraction on 512 MB cloud containers (`RENDER=true`) while running full ChromaDB + warm `ProsusAI/finbert` locally.
