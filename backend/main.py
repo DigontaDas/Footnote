@@ -167,7 +167,7 @@ def api_download_desktop_exe():
             media_type="application/octet-stream",
         )
     return RedirectResponse(
-        url="https://github.com/DigontaDas/Footnote/releases/latest",
+        url="https://github.com/DigontaDas/Footnote/releases/latest/download/FootnoteWatcher.exe",
         status_code=302,
     )
 

@@ -594,8 +594,8 @@ export default function LandingHero({
           </ScrollReveal>
         </section>
 
-        {/* Dedicated Windows Desktop Companion Download Section */}
-        <ScrollReveal delay={160} className="mt-10">
+        {/* Dedicated Windows Desktop Companion Download Section (Desktop-only, hidden on mobile/tablet) */}
+        <ScrollReveal delay={160} className="mt-10 hidden lg:block">
           <section
             id="desktop-app"
             aria-labelledby="desktop-app-heading"
@@ -650,15 +650,14 @@ export default function LandingHero({
 
             <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0 w-full lg:w-auto">
               <a
-                href={`${API_BASE}/api/desktop/download`}
-                download="FootnoteWatcher.exe"
+                href="https://github.com/DigontaDas/Footnote/releases/latest/download/FootnoteWatcher.exe"
                 className="fn-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-[13.5px] cursor-pointer whitespace-nowrap"
               >
                 <Download className="h-4 w-4" strokeWidth={1.8} />
                 <span>Download for Windows (.exe)</span>
               </a>
               <a
-                href="https://github.com/DigontaDas/Footnote/releases"
+                href="https://github.com/DigontaDas/Footnote/releases/latest"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="fn-btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[12px] cursor-pointer whitespace-nowrap"
