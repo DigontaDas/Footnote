@@ -54,7 +54,7 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
 DEFAULT_CONFIG: Dict[str, Any] = {
     "alert_email": "",
-    "web_app_url": "https://footnote-frontend.vercel.app",
+    "web_app_url": "https://footnote-stock.vercel.app",
     "poll_interval_seconds": 60,
     "cooldown_minutes": 240,
     "monitoring_enabled": True,
@@ -64,6 +64,78 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         {"ticker": "GP.BD", "drop_pct_threshold": -2.5, "target_price_below": None, "enabled": True, "last_alerted_at": None},
     ],
 }
+
+_DSE_COMPANIES_CACHE: List[Dict[str, Any]] = []
+
+
+def _get_dse_companies_cached() -> List[Dict[str, Any]]:
+    global _DSE_COMPANIES_CACHE
+    if _DSE_COMPANIES_CACHE:
+        return _DSE_COMPANIES_CACHE
+    raw = _http_get_json("https://stockchartbd.com/api/v1.php?endpoint=companies", timeout=8.0)
+    comps = (raw or {}).get("companies") or []
+    if comps:
+        _DSE_COMPANIES_CACHE = comps
+    return _DSE_COMPANIES_CACHE
+
+
+def resolve_company_to_symbol(raw_query: str) -> Tuple[Optional[str], str]:
+    """
+    Resolve a plain company name or partial name (e.g. 'square', 'grameenphone', 'toyota', 'nvidia')
+    into its exact trading symbol using Bangladesh DSE (413 companies) + Yahoo Finance Global Search.
+    Returns `(symbol, matched_name)`.
+    """
+    q = (raw_query or "").strip()
+    if not q:
+        return None, ""
+    q_up = q.upper()
+    q_low = q.lower()
+
+    # 1. If already a valid live symbol (e.g. NVDA, GP.BD, RELIANCE.NS), accept directly
+    if "." in q_up or (len(q_up) <= 5 and q_up.isalnum()):
+        direct = fetch_quote_and_chart(q_up)
+        if direct:
+            return q_up, q_up
+
+    # 2. Search all 413 Bangladesh DSE companies first (great for 'square', 'grameenphone', 'beximco', 'brac', 'walton')
+    dse_hits = []
+    for c in _get_dse_companies_cached():
+        code = str(c.get("symbol") or "").strip().upper()
+        name = str(c.get("name") or "").strip()
+        if not code:
+            continue
+        code_l = code.lower()
+        name_l = name.lower()
+        score = 0
+        if code_l == q_low or f"{code_l}.bd" == q_low:
+            score = 100
+        elif code_l.startswith(q_low):
+            score = 85
+        elif name_l.startswith(q_low):
+            score = 80
+        elif q_low in name_l or q_low in code_l:
+            score = 60
+        if score > 0:
+            mcap = float(c.get("market_cap_mn") or 0.0)
+            dse_hits.append((score, mcap, f"{code}.BD", name))
+    if dse_hits:
+        dse_hits.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        return dse_hits[0][2], dse_hits[0][3]
+
+    # 3. Worldwide Yahoo Finance autocomplete search (US, India, Japan, Korea, UK, EU, etc.)
+    yf_url = (
+        "https://query2.finance.yahoo.com/v1/finance/search"
+        f"?q={urllib.parse.quote(q)}&quotesCount=6&newsCount=0&enableFuzzyQuery=true"
+    )
+    raw = _http_get_json(yf_url, timeout=6.0)
+    for item in (raw or {}).get("quotes") or []:
+        if str(item.get("quoteType") or "").upper() in {"EQUITY", "ETF"}:
+            sym = str(item.get("symbol") or "").strip().upper()
+            name = str(item.get("longname") or item.get("shortname") or sym).strip()
+            if sym:
+                return sym, name
+
+    return None, ""
 
 
 # ---------------------------------------------------------------------------
@@ -162,7 +234,7 @@ def fetch_quote_and_chart(symbol: str) -> Optional[Dict[str, Any]]:
         closes_raw = res.get("indicators", {}).get("quote", [{}])[0].get("close", [])
         hist = [round(float(c), 2) for c in closes_raw if isinstance(c, (int, float)) and c > 0]
         price = float(meta.get("regularMarketPrice") or (hist[-1] if hist else 0.0))
-        prev = float(meta.get("chartPreviousClose") or meta.get("previousClose") or (hist[-2] if len(hist) >= 2 else price))
+        prev = float(meta.get("previousClose") or (hist[-2] if len(hist) >= 2 else price))
         chg_pct = ((price - prev) / prev * 100.0) if prev > 0 else 0.0
         curr_code = str(meta.get("currency") or "USD").upper()
         curr_sym = {"USD": "$", "EUR": "€", "GBP": "£", "GBp": "£", "JPY": "¥", "INR": "₹", "KRW": "₩", "BDT": "৳"}.get(curr_code, f"{curr_code} ")
@@ -637,21 +709,40 @@ class FootnoteDesktopApp:
         ent_sym.pack(side="left", padx=6, ipady=3)
 
         def _add_stock(_e=None):
-            s = self.add_sym_var.get().strip().upper()
-            if not s:
+            raw_q = self.add_sym_var.get().strip()
+            if not raw_q:
                 return
-            c = read_config()
-            if not any(str(x.get("ticker", "")).upper() == s for x in c.get("watchlist", [])):
-                c.setdefault("watchlist", []).append({"ticker": s, "drop_pct_threshold": -3.0, "target_price_below": None, "enabled": True, "last_alerted_at": None})
-                write_config(c)
-            self.selected_symbol = s
             self.add_sym_var.set("")
-            self._render_watchlist_rows()
-            self._poll_once_async()
+            self._set_status(f"Searching '{raw_q}' across Global & Bangladesh markets...")
+
+            def _resolve_worker():
+                sym, matched_name = resolve_company_to_symbol(raw_q)
+                if not sym:
+                    self._set_status(f"Could not find '{raw_q}'. Try another company name (e.g. Square, Nvidia, Toyota).")
+                    return
+                c = read_config()
+                if not any(str(x.get("ticker", "")).upper() == sym for x in c.get("watchlist", [])):
+                    c.setdefault("watchlist", []).append({
+                        "ticker": sym,
+                        "drop_pct_threshold": -3.0,
+                        "target_price_below": None,
+                        "enabled": True,
+                        "last_alerted_at": None,
+                    })
+                    write_config(c)
+                self.selected_symbol = sym
+                self._set_status(f"Added {sym} ({matched_name}) · Syncing live graph...")
+                q_live = fetch_quote_and_chart(sym)
+                if q_live:
+                    self.latest_quotes[sym] = q_live
+                if self.root:
+                    self.root.after(0, lambda: (self._render_watchlist_rows(), self._render_main_chart()))
+
+            threading.Thread(target=_resolve_worker, daemon=True).start()
 
         ent_sym.bind("<Return>", _add_stock)
         tk.Button(ctrl, text="+ Watch", command=_add_stock, bg="#1C2434", fg="#F3F5F9", relief="flat", padx=8, pady=2, font=("Segoe UI", 9, "bold"), cursor="hand2").pack(side="left")
-        tk.Label(ctrl, text="e.g. TSLA, GP.BD, RELIANCE.NS", fg="#667185", bg="#05070C", font=("Consolas", 8)).pack(side="right")
+        tk.Label(ctrl, text="Type name: Square, Nvidia, Toyota", fg="#667185", bg="#05070C", font=("Consolas", 8)).pack(side="right")
 
         # Email Row
         email_row = tk.Frame(root, bg="#05070C")
