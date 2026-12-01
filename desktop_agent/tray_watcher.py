@@ -618,13 +618,13 @@ class FootnoteDesktopApp:
         hdr_txt.pack(side="left", fill="x", expand=True)
         tk.Label(hdr_txt, text="FOOTNOTE  ·  DESKTOP COMPANION", fg="#E2A354", bg="#0D111A", font=("Consolas", 11, "bold"), anchor="w").pack(fill="x")
         rs_ok = bool(os.getenv("RESEND_API_KEY", "").strip())
-        tk.Label(hdr_txt, text=f"Global & Bangladesh DSE Live  ·  {'Email + Toast' if rs_ok else 'Windows Toast Alerts'}", fg="#9CA6BA", bg="#0D111A", font=("Consolas", 8.5), anchor="w").pack(fill="x", pady=(2, 0))
+        tk.Label(hdr_txt, text=f"Global & Bangladesh DSE Live  ·  {'Email + Toast' if rs_ok else 'Windows Toast Alerts'}", fg="#9CA6BA", bg="#0D111A", font=("Consolas", 9), anchor="w").pack(fill="x", pady=(2, 0))
 
         # Live 30-Day Interactive Graph Card
         chart_card = tk.Frame(root, bg="#0D111A", highlightbackground="#1E2738", highlightthickness=1)
         chart_card.pack(fill="x", padx=14, pady=(0, 8))
         self.chart_title_var = tk.StringVar(value="Syncing live 30-day trend graph...")
-        tk.Label(chart_card, textvariable=self.chart_title_var, fg="#F3F5F9", bg="#0D111A", font=("Consolas", 9.5, "bold"), anchor="w").pack(fill="x", padx=10, pady=(7, 2))
+        tk.Label(chart_card, textvariable=self.chart_title_var, fg="#F3F5F9", bg="#0D111A", font=("Consolas", 10, "bold"), anchor="w").pack(fill="x", padx=10, pady=(7, 2))
         self.chart_canvas = tk.Canvas(chart_card, height=112, bg="#090C13", highlightthickness=0)
         self.chart_canvas.pack(fill="x", padx=8, pady=(0, 8))
 
@@ -633,7 +633,7 @@ class FootnoteDesktopApp:
         ctrl.pack(fill="x", padx=14, pady=(0, 6))
         tk.Label(ctrl, text="Add Stock:", fg="#9CA6BA", bg="#05070C", font=("Segoe UI", 9)).pack(side="left")
         self.add_sym_var = tk.StringVar()
-        ent_sym = tk.Entry(ctrl, textvariable=self.add_sym_var, bg="#0D111A", fg="#F3F5F9", insertbackground="#E2A354", relief="flat", font=("Consolas", 9.5), width=16)
+        ent_sym = tk.Entry(ctrl, textvariable=self.add_sym_var, bg="#0D111A", fg="#F3F5F9", insertbackground="#E2A354", relief="flat", font=("Consolas", 10), width=16)
         ent_sym.pack(side="left", padx=6, ipady=3)
 
         def _add_stock(_e=None):
@@ -650,7 +650,7 @@ class FootnoteDesktopApp:
             self._poll_once_async()
 
         ent_sym.bind("<Return>", _add_stock)
-        tk.Button(ctrl, text="+ Watch", command=_add_stock, bg="#1C2434", fg="#F3F5F9", relief="flat", padx=8, pady=2, font=("Segoe UI", 8.5, "bold"), cursor="hand2").pack(side="left")
+        tk.Button(ctrl, text="+ Watch", command=_add_stock, bg="#1C2434", fg="#F3F5F9", relief="flat", padx=8, pady=2, font=("Segoe UI", 9, "bold"), cursor="hand2").pack(side="left")
         tk.Label(ctrl, text="e.g. TSLA, GP.BD, RELIANCE.NS", fg="#667185", bg="#05070C", font=("Consolas", 8)).pack(side="right")
 
         # Email Row
@@ -658,7 +658,7 @@ class FootnoteDesktopApp:
         email_row.pack(fill="x", padx=14, pady=(0, 6))
         tk.Label(email_row, text="Alert Email:", fg="#9CA6BA", bg="#05070C", font=("Segoe UI", 9)).pack(side="left")
         self.email_var = tk.StringVar(value=cfg.get("alert_email", ""))
-        tk.Entry(email_row, textvariable=self.email_var, bg="#0D111A", fg="#F3F5F9", insertbackground="#E2A354", relief="flat", font=("Consolas", 9.5)).pack(side="left", fill="x", expand=True, padx=6, ipady=3)
+        tk.Entry(email_row, textvariable=self.email_var, bg="#0D111A", fg="#F3F5F9", insertbackground="#E2A354", relief="flat", font=("Consolas", 10)).pack(side="left", fill="x", expand=True, padx=6, ipady=3)
 
         def _save_email():
             c = read_config()
@@ -687,7 +687,7 @@ class FootnoteDesktopApp:
 
         # Live Status Bar
         self.status_var = tk.StringVar(value="Footnote Desktop active · Syncing live prices...")
-        tk.Label(root, textvariable=self.status_var, fg="#667185", bg="#090C13", font=("Consolas", 8.5), anchor="w", padx=12, pady=5).pack(fill="x", side="bottom")
+        tk.Label(root, textvariable=self.status_var, fg="#667185", bg="#090C13", font=("Consolas", 9), anchor="w", padx=12, pady=5).pack(fill="x", side="bottom")
 
         threading.Thread(target=self._background_poll_loop, daemon=True).start()
 
