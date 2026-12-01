@@ -111,7 +111,7 @@ export function readInitialUrlState() {
     const params = new URLSearchParams(window.location.search);
     const ticker = params.get('ticker')?.trim().toUpperCase() || null;
     const tab = params.get('tab')?.trim().toLowerCase() || 'overview';
-    const validTab = ['overview', 'copilot', 'compare', 'dcf', 'signals', 'admin'].includes(tab)
+    const validTab = ['overview', 'copilot', 'compare', 'dcf', 'admin'].includes(tab)
       ? tab
       : 'overview';
     return { ticker, tab: validTab };

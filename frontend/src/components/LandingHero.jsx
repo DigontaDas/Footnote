@@ -589,10 +589,6 @@ export default function LandingHero({
                   <span className="text-[var(--text-primary)] font-medium">DCF Valuation</span>
                   <span className="font-mono-num text-[11.5px]">5×5 Sensitivity</span>
                 </li>
-                <li className="flex justify-between">
-                  <span className="text-[var(--text-primary)] font-medium">Signals &amp; Earnings</span>
-                  <span className="font-mono-num text-[11.5px]">Targets · EPS · SEC</span>
-                </li>
               </ul>
             </div>
           </ScrollReveal>

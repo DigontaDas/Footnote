@@ -171,7 +171,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
               <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
                 SEC EDGAR Form 10-K filings apply to US-listed registrants (e.g., NVDA, AAPL, MSFT).
                 For {overview?.company_name || ticker}, explore live pricing, history charts and
-                technical indicators in the <strong>Overview</strong> and <strong>Signals</strong> tabs.
+                24h news sentiment in the <strong>Overview</strong> tab.
               </p>
             </div>
           )}

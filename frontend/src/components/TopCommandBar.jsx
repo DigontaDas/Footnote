@@ -15,7 +15,6 @@ const TABS = [
   { id: 'copilot', label: 'Filings' },
   { id: 'compare', label: 'Compare' },
   { id: 'dcf', label: 'Valuation' },
-  { id: 'signals', label: 'Signals' },
 ];
 
 /** Static bracket mark (used in favicon). */

@@ -23,7 +23,6 @@ const OverviewTab = lazy(() => import('./components/OverviewTab'));
 const FilingCopilotTab = lazy(() => import('./components/FilingCopilotTab'));
 const PeerCompareTab = lazy(() => import('./components/PeerCompareTab'));
 const DcfLabTab = lazy(() => import('./components/DcfLabTab'));
-const SignalsTab = lazy(() => import('./components/SignalsTab'));
 const AdminTab = lazy(() => import('./components/AdminTab'));
 
 function TabLoadingFallback() {
@@ -336,10 +335,6 @@ export default function App() {
             )}
 
             {activeTicker && activeTab === 'dcf' && <DcfLabTab overview={overview} />}
-
-            {activeTicker && activeTab === 'signals' && (
-              <SignalsTab ticker={activeTicker} theme={theme} />
-            )}
           </div>
         </Suspense>
       )}

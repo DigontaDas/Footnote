@@ -240,7 +240,6 @@ export default function Footer3D({
                     { id: 'copilot', name: 'Form 10-K Q&A', key: '02' },
                     { id: 'compare', name: 'Peer comparison', key: '03' },
                     { id: 'dcf', name: 'DCF valuation', key: '04' },
-                    { id: 'signals', name: 'Signals & earnings', key: '05' },
                   ].map((mod) => (
                     <li key={mod.id} className="flex items-center justify-between">
                       <button
