@@ -106,6 +106,16 @@ async function cachedGet(cacheKey, path, ttlMs = 60_000) {
 
 /* Open Market Data & Research Endpoints */
 
+export function searchGlobalStocks(query, limit = 8) {
+  const q = (query || '').trim();
+  if (!q) return Promise.resolve({ query: '', count: 0, results: [] });
+  return cachedGet(
+    `search:${q.toLowerCase()}:${limit}`,
+    `/api/market/search?q=${encodeURIComponent(q)}&limit=${limit}`,
+    120_000
+  );
+}
+
 export function fetchBatchQuotes(tickers) {
   const joined = (tickers || []).map((t) => t.trim().toUpperCase()).filter(Boolean).join(',');
   return requestJson(`/api/market/quotes?tickers=${encodeURIComponent(joined)}`);

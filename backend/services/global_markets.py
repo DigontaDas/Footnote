@@ -1,0 +1,402 @@
+"""
+Global Equities & Bangladesh Dhaka Stock Exchange (DSE) Service (`services/global_markets.py`).
+
+Provides:
+1. Live Bangladesh (DSE) quotes, 1-year price history, technicals (SMA-50/200, RSI-14, 52W range),
+   and full 413-company directory via StockChartBD public JSON API (`dsebd.org` feed), cached in SQLite.
+2. Fast global company autocomplete search (`search_global_companies`) merging all 413 Bangladesh DSE
+   listings with Yahoo Finance's worldwide equity search (US, India, UK, EU, Japan, Korea, HK, Taiwan,
+   Canada, Australia, Middle East, Latin America).
+"""
+
+from __future__ import annotations
+
+import datetime
+import json
+import urllib.parse
+import urllib.request
+from typing import Any, Dict, List, Optional
+
+from .cache_store import get_cached, set_cached
+
+_DSE_API_BASE = "https://stockchartbd.com/api/v1.php"
+_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+
+def _http_get_json(url: str, timeout: float = 10.0) -> Optional[Dict[str, Any]]:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", "ignore"))
+    except Exception:
+        return None
+
+
+def is_bangladesh_symbol(symbol: str) -> bool:
+    s = (symbol or "").strip().upper()
+    return s.endswith(".BD") or s.endswith(".DSE")
+
+
+def strip_bd_suffix(symbol: str) -> str:
+    s = (symbol or "").strip().upper()
+    if s.endswith(".DSE"):
+        return s[:-4]
+    if s.endswith(".BD"):
+        return s[:-3]
+    return s
+
+
+def get_dse_companies() -> List[Dict[str, Any]]:
+    """Fetch and cache the full list of ~413 Dhaka Stock Exchange (Bangladesh) listed companies."""
+    cached = get_cached("dse_companies", "all")
+    if isinstance(cached, list) and cached:
+        return cached
+
+    data = _http_get_json(f"{_DSE_API_BASE}?endpoint=companies", timeout=12.0)
+    companies = (data or {}).get("companies") or []
+    cleaned: List[Dict[str, Any]] = []
+    for c in companies:
+        code = str(c.get("symbol") or "").strip().upper()
+        name = str(c.get("name") or code).strip()
+        if not code:
+            continue
+        cleaned.append(
+            {
+                "code": code,
+                "symbol": f"{code}.BD",
+                "name": name,
+                "sector": str(c.get("sector") or "Bangladesh DSE").strip(),
+                "category": str(c.get("category") or "").strip(),
+                "market_cap_mn": c.get("market_cap_mn"),
+            }
+        )
+    if cleaned:
+        set_cached("dse_companies", "all", cleaned, ttl_seconds=43_200)
+    return cleaned
+
+
+def _lookup_dse_meta(code: str) -> Dict[str, Any]:
+    code_up = code.upper()
+    for c in get_dse_companies():
+        if c["code"] == code_up:
+            return c
+    return {"code": code_up, "symbol": f"{code_up}.BD", "name": f"{code_up} (Dhaka Stock Exchange)", "sector": "Bangladesh DSE", "category": "A", "market_cap_mn": None}
+
+
+def get_dse_live_quote(symbol: str) -> Optional[Dict[str, Any]]:
+    """Fetch live BDT quote for a Bangladesh DSE company (e.g. `GP.BD`, `SQURPHARMA.BD`)."""
+    code = strip_bd_suffix(symbol)
+    canonical = f"{code}.BD"
+
+    cached = get_cached("dse_quote", canonical)
+    if isinstance(cached, dict):
+        return cached
+
+    url = f"{_DSE_API_BASE}?endpoint=quote&symbol={urllib.parse.quote(code)}"
+    raw = _http_get_json(url, timeout=10.0)
+    if not raw or not raw.get("ok") or not isinstance(raw.get("quote"), dict):
+        return None
+
+    q = raw["quote"]
+    meta = _lookup_dse_meta(code)
+    price = float(q.get("close") or q.get("open") or 0.0)
+    prev = float(q.get("previous_close") or price)
+    change = float(q.get("change")) if q.get("change") is not None else round(price - prev, 2)
+    change_pct = float(q.get("change_percent")) if q.get("change_percent") is not None else (
+        round(((price - prev) / prev) * 100.0, 2) if prev > 0 else 0.0
+    )
+    mcap_mn = meta.get("market_cap_mn")
+    mcap = float(mcap_mn) * 1_000_000.0 if isinstance(mcap_mn, (int, float)) else None
+
+    result = {
+        "ticker": canonical,
+        "company_name": meta["name"],
+        "price": round(price, 2),
+        "previous_close": round(prev, 2),
+        "change": round(change, 2),
+        "change_pct": round(change_pct, 2),
+        "market_cap": mcap,
+        "volume": int(q.get("volume") or 0),
+        "currency": "BDT",
+        "exchange": "DSE (Bangladesh)",
+        "as_of": q.get("date") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+    }
+    set_cached("dse_quote", canonical, result, ttl_seconds=60)
+    return result
+
+
+def get_dse_history(symbol: str, limit: int = 252) -> List[Dict[str, Any]]:
+    code = strip_bd_suffix(symbol)
+    canonical = f"{code}.BD"
+    cached = get_cached("dse_history", f"{canonical}:{limit}")
+    if isinstance(cached, list):
+        return cached
+
+    url = f"{_DSE_API_BASE}?endpoint=history&symbol={urllib.parse.quote(code)}&limit={limit}"
+    raw = _http_get_json(url, timeout=12.0)
+    rows = (raw or {}).get("history") or []
+    pts: List[Dict[str, Any]] = []
+    for r in rows:
+        dt = r.get("date")
+        cl = r.get("close")
+        if dt and isinstance(cl, (int, float)) and cl > 0:
+            pts.append(
+                {
+                    "date": str(dt),
+                    "close": round(float(cl), 2),
+                    "open": round(float(r.get("open") or cl), 2),
+                    "high": round(float(r.get("high") or cl), 2),
+                    "low": round(float(r.get("low") or cl), 2),
+                    "volume": int(r.get("volume") or 0),
+                }
+            )
+    pts.sort(key=lambda x: x["date"])
+    if pts:
+        set_cached("dse_history", f"{canonical}:{limit}", pts, ttl_seconds=1800)
+    return pts
+
+
+def get_dse_company_overview(symbol: str) -> Optional[Dict[str, Any]]:
+    """Build a complete Footnote Company Overview payload for a Bangladesh DSE stock."""
+    code = strip_bd_suffix(symbol)
+    canonical = f"{code}.BD"
+
+    cached = get_cached("overview", canonical)
+    if isinstance(cached, dict):
+        return cached
+
+    quote = get_dse_live_quote(canonical)
+    if not quote:
+        return None
+
+    meta = _lookup_dse_meta(code)
+    hist = get_dse_history(canonical, limit=252)
+    closes = [p["close"] for p in hist]
+    high_52w = max(closes) if closes else quote["price"]
+    low_52w = min(closes) if closes else quote["price"]
+
+    price_history = [{"date": p["date"], "close": p["close"]} for p in hist[-220:]]
+    if not price_history:
+        price_history = [{"date": quote["as_of"], "close": quote["price"]}]
+
+    overview = {
+        "ticker": canonical,
+        "company_name": meta["name"],
+        "sector": meta["sector"],
+        "industry": f"Dhaka Stock Exchange · Category {meta.get('category') or 'A'}",
+        "exchange": "DSE (Bangladesh)",
+        "currency": "BDT",
+        "country": "Bangladesh",
+        "price": quote["price"],
+        "previous_close": quote["previous_close"],
+        "change": quote["change"],
+        "change_pct": quote["change_pct"],
+        "market_cap": quote["market_cap"],
+        "enterprise_value": quote["market_cap"],
+        "pe_ratio": None,
+        "forward_pe": None,
+        "ev_to_ebitda": None,
+        "price_to_sales": None,
+        "dividend_yield": None,
+        "beta": None,
+        "week_52_high": round(high_52w, 2),
+        "week_52_low": round(low_52w, 2),
+        "shares_outstanding": None,
+        "total_cash": None,
+        "total_debt": None,
+        "free_cash_flow": None,
+        "revenue_ttm": None,
+        "operating_margin": None,
+        "profit_margin": None,
+        "summary": (
+            f"{meta['name']} ({code}) trades on the Dhaka Stock Exchange (DSE) in Bangladesh "
+            f"under the {meta['sector']} sector (Category {meta.get('category') or 'A'}). "
+            f"Prices and market capitalization are denominated in Bangladeshi Taka (BDT)."
+        ),
+        "price_history": price_history,
+        "financials": {
+            "source": "Dhaka Stock Exchange (DSE)",
+            "years": [],
+            "income_statement": {},
+            "balance_sheet": {},
+            "cash_flow": {},
+        },
+        "data_source": "Dhaka Stock Exchange (DSE · BDT)",
+    }
+    set_cached("overview", canonical, overview, ttl_seconds=600)
+    return overview
+
+
+def get_dse_company_signals(symbol: str) -> Optional[Dict[str, Any]]:
+    """Compute live technical indicators & DSE links for a Bangladesh stock."""
+    code = strip_bd_suffix(symbol)
+    canonical = f"{code}.BD"
+    quote = get_dse_live_quote(canonical)
+    if not quote:
+        return None
+    meta = _lookup_dse_meta(code)
+    hist = get_dse_history(canonical, limit=252)
+    closes = [p["close"] for p in hist]
+    price = quote["price"]
+
+    sma_50 = round(sum(closes[-50:]) / len(closes[-50:]), 2) if len(closes) >= 20 else None
+    sma_200 = round(sum(closes[-200:]) / len(closes[-200:]), 2) if len(closes) >= 60 else None
+    high_52w = round(max(closes), 2) if closes else price
+    low_52w = round(min(closes), 2) if closes else price
+
+    # 14-day RSI
+    rsi_14 = None
+    if len(closes) >= 16:
+        deltas = [closes[i] - closes[i - 1] for i in range(-14, 0)]
+        gains = [d for d in deltas if d > 0]
+        losses = [-d for d in deltas if d < 0]
+        avg_g = sum(gains) / 14.0
+        avg_l = sum(losses) / 14.0
+        rsi_14 = round(100.0 - (100.0 / (1.0 + (avg_g / avg_l))), 1) if avg_l > 0 else 100.0
+
+    pos_pct = (
+        round(((price - low_52w) / (high_52w - low_52w)) * 100.0, 1)
+        if high_52w > low_52w
+        else 50.0
+    )
+
+    return {
+        "ticker": canonical,
+        "company_name": meta["name"],
+        "analyst_consensus": {
+            "recommendation": "N/A (DSE)",
+            "analyst_count": 0,
+            "current_price": price,
+            "target_mean": None,
+            "target_high": None,
+            "target_low": None,
+            "implied_upside_pct": None,
+        },
+        "technicals": {
+            "rsi_14": rsi_14,
+            "sma_50": sma_50,
+            "sma_200": sma_200,
+            "week_52_high": high_52w,
+            "week_52_low": low_52w,
+            "range_position_pct": pos_pct,
+            "trend_signal": (
+                "Bullish Trend" if (sma_50 and price > sma_50) else "Consolidating"
+            ),
+        },
+        "quality": {
+            "return_on_equity": None,
+            "return_on_assets": None,
+            "debt_to_equity": None,
+            "current_ratio": None,
+            "gross_margin": None,
+            "operating_margin": None,
+            "free_cash_flow_yield": None,
+        },
+        "eps_history": [],
+        "recent_sec_filings": [
+            {
+                "form": "DSE",
+                "filing_date": quote["as_of"],
+                "description": f"Dhaka Stock Exchange — {meta['name']} ({code})",
+                "url": f"https://www.dsebd.org/displayCompany.php?name={urllib.parse.quote(code)}",
+            },
+            {
+                "form": "NEWS",
+                "filing_date": quote["as_of"],
+                "description": f"Google News — {meta['name']} Bangladesh",
+                "url": f"https://news.google.com/search?q={urllib.parse.quote(meta['name'] + ' DSE Bangladesh')}",
+            },
+        ],
+    }
+
+
+def search_global_companies(query: str, limit: int = 10) -> List[Dict[str, Any]]:
+    """
+    Smooth global company search combining:
+    1. All 413 Bangladesh Dhaka Stock Exchange (DSE) companies
+    2. Worldwide Yahoo Finance equity search (US, India, UK, EU, Japan, Korea, HK, Taiwan, Canada, Australia, etc.)
+    """
+    q = (query or "").strip()
+    if not q:
+        return []
+
+    cache_key = f"{q.lower()}:{limit}"
+    cached = get_cached("global_search", cache_key)
+    if isinstance(cached, list):
+        return cached
+
+    q_low = q.lower()
+    results: List[Dict[str, Any]] = []
+    seen: set = set()
+
+    # 1. Search Bangladesh DSE (all 413 companies)
+    dse_matches: List[tuple] = []
+    for c in get_dse_companies():
+        code_l = c["code"].lower()
+        name_l = c["name"].lower()
+        sec_l = c["sector"].lower()
+        score = 0
+        if code_l == q_low or f"{code_l}.bd" == q_low:
+            score = 100
+        elif code_l.startswith(q_low):
+            score = 85
+        elif name_l.startswith(q_low):
+            score = 80
+        elif q_low in name_l or q_low in code_l:
+            score = 60
+        elif q_low in {"bangladesh", "dse", "dhaka", "bd"} or q_low in sec_l:
+            score = 45
+        if score > 0:
+            mcap = float(c.get("market_cap_mn") or 0)
+            dse_matches.append((score, mcap, c))
+
+    dse_matches.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    for _, _, c in dse_matches[: min(5, limit)]:
+        sym = c["symbol"]
+        if sym not in seen:
+            seen.add(sym)
+            results.append(
+                {
+                    "symbol": sym,
+                    "name": c["name"],
+                    "exchange": "DSE",
+                    "country": "Bangladesh",
+                    "sector": c["sector"],
+                    "currency": "BDT",
+                }
+            )
+
+    # 2. Worldwide Yahoo Finance autocomplete search (all countries)
+    if len(results) < limit:
+        yf_url = (
+            "https://query2.finance.yahoo.com/v1/finance/search"
+            f"?q={urllib.parse.quote(q)}&quotesCount={limit}&newsCount=0&enableFuzzyQuery=true"
+        )
+        raw = _http_get_json(yf_url, timeout=6.0)
+        for item in (raw or {}).get("quotes") or []:
+            qtype = str(item.get("quoteType") or "").upper()
+            if qtype not in {"EQUITY", "ETF"}:
+                continue
+            sym = str(item.get("symbol") or "").strip().upper()
+            if not sym or sym in seen or len(sym) > 18:
+                continue
+            seen.add(sym)
+            name = str(item.get("longname") or item.get("shortname") or sym).strip()
+            exch = str(item.get("exchDisp") or item.get("exchange") or "Global").strip()
+            sec = str(item.get("sectorDisp") or item.get("sector") or exch).strip()
+            results.append(
+                {
+                    "symbol": sym,
+                    "name": name,
+                    "exchange": exch,
+                    "country": exch,
+                    "sector": sec,
+                    "currency": "",
+                }
+            )
+            if len(results) >= limit:
+                break
+
+    if results:
+        set_cached("global_search", cache_key, results, ttl_seconds=600)
+    return results

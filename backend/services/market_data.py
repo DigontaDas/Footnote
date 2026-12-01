@@ -19,6 +19,12 @@ from edgar import Company, set_identity
 
 from .cache_store import get_cached, set_cached
 from .concurrency import SINGLEFLIGHT, UPSTREAM_GOVERNOR
+from .global_markets import (
+    get_dse_company_overview,
+    get_dse_company_signals,
+    get_dse_live_quote,
+    is_bangladesh_symbol,
+)
 from .security_middleware import validate_ticker_symbol
 
 load_dotenv()
@@ -467,6 +473,14 @@ def get_company_overview(ticker: str) -> Dict[str, Any]:
     except ValueError as exc:
         raise TickerNotFoundError(str(exc)) from exc
 
+    if is_bangladesh_symbol(clean_ticker):
+        dse_ov = get_dse_company_overview(clean_ticker)
+        if not dse_ov:
+            raise TickerNotFoundError(
+                f"We couldn't find '{clean_ticker}' on the Dhaka Stock Exchange. Try searching by company name (e.g., Grameenphone, Square Pharma, BRAC Bank)."
+            )
+        return dse_ov
+
     cached = get_cached("overview_v2", clean_ticker)
     if cached:
         return cached
@@ -509,7 +523,7 @@ def _fetch_company_overview_uncached(clean_ticker: str) -> Dict[str, Any]:
 
     if (hist_df is None or hist_df.empty) and not info.get("regularMarketPrice") and not info.get("currentPrice"):
         raise TickerNotFoundError(
-            f"Ticker '{clean_ticker}' could not be found on US exchanges. Check the symbol (e.g., NVDA, AAPL, MSFT)."
+            f"We couldn't find '{clean_ticker}'. Try searching by company name (e.g., NVIDIA, Grameenphone, Toyota, Reliance)."
         )
 
     price_history_5y: List[Dict[str, Any]] = []
@@ -721,6 +735,14 @@ def get_live_quote(ticker: str) -> Dict[str, Any]:
         clean_ticker = validate_ticker_symbol(ticker)
     except ValueError as exc:
         raise TickerNotFoundError(str(exc)) from exc
+
+    if is_bangladesh_symbol(clean_ticker):
+        dse_q = get_dse_live_quote(clean_ticker)
+        if not dse_q:
+            raise TickerNotFoundError(
+                f"No live market price available right now for '{clean_ticker}'."
+            )
+        return dse_q
 
     cached_quote = get_cached("live_quote_v1", clean_ticker)
     if cached_quote:
@@ -997,7 +1019,7 @@ def get_batch_live_quotes(tickers: List[str]) -> Dict[str, Any]:
 
     clean_list: List[str] = []
     seen = set()
-    for raw in tickers[:30]:
+    for raw in tickers[:50]:
         try:
             sym = validate_ticker_symbol(raw)
         except ValueError:
@@ -1069,6 +1091,14 @@ def get_company_signals(ticker: str) -> Dict[str, Any]:
     - Recent official SEC EDGAR filings feed (10-K, 10-Q, 8-K) with sec.gov links
     """
     clean_ticker = validate_ticker_symbol(ticker)
+    if is_bangladesh_symbol(clean_ticker):
+        dse_sig = get_dse_company_signals(clean_ticker)
+        if not dse_sig:
+            raise TickerNotFoundError(
+                f"We couldn't find market signals for '{clean_ticker}'. Try searching by company name."
+            )
+        return dse_sig
+
     cached = get_cached("company_signals", clean_ticker)
     if cached is not None:
         return cached
@@ -1081,7 +1111,9 @@ def get_company_signals(ticker: str) -> Dict[str, Any]:
             info = {}
 
         if not info or (not info.get("regularMarketPrice") and not info.get("currentPrice") and not info.get("shortName")):
-            raise TickerNotFoundError(f"Ticker '{clean_ticker}' not found.")
+            raise TickerNotFoundError(
+                f"We couldn't find '{clean_ticker}'. Try searching by company name (e.g., NVIDIA, Grameenphone, Toyota, Reliance)."
+            )
 
         price = _clean_num(info.get("currentPrice") or info.get("regularMarketPrice") or info.get("previousClose")) or 0.0
 

@@ -380,8 +380,8 @@ body {
 
 .prism-cube {
   position: relative;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   transform-style: preserve-3d;
   animation: spinPrism3D 11s linear infinite;
 }
@@ -393,18 +393,22 @@ body {
 .prism-face {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
   border: 1px solid var(--prism-border);
   background: linear-gradient(135deg, var(--prism-fill-a), var(--prism-fill-b));
   box-shadow: inset 0 0 6px var(--prism-glow);
   border-radius: 2px;
 }
 
-.prism-front  { transform: translateZ(9px); }
-.prism-back   { transform: rotateY(180deg) translateZ(9px); }
-.prism-right  { transform: rotateY(90deg) translateZ(9px); }
-.prism-left   { transform: rotateY(-90deg) translateZ(9px); }
-.prism-top    { transform: rotateX(90deg) translateZ(9px); }
-.prism-bottom { transform: rotateX(-90deg) translateZ(9px); }
+.prism-front  { transform: translateZ(10px); }
+.prism-back   { transform: rotateY(180deg) translateZ(10px); }
+.prism-right  { transform: rotateY(90deg) translateZ(10px); }
+.prism-left   { transform: rotateY(-90deg) translateZ(10px); }
+.prism-top    { transform: rotateX(90deg) translateZ(10px); }
+.prism-bottom { transform: rotateX(-90deg) translateZ(10px); }
 
 @keyframes gridHorizonFlow {
   0% { background-position: 0 0, 0 0; }

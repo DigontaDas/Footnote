@@ -5,7 +5,7 @@ import {
   Search,
   Sun,
 } from 'lucide-react';
-import { formatPercent, formatPrice, prefetchTickerOverview } from '../lib/api';
+import { formatPercent, formatPrice, prefetchTickerOverview, searchGlobalStocks } from '../lib/api';
 import { searchStockDirectory } from '../lib/stocks';
 
 const TABS = [
@@ -39,7 +39,28 @@ export function FootnoteMark() {
   );
 }
 
-/** Rotating 3D prism emblem. */
+function CubeFaceGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+      <path
+        d="M8 6.5H6V17.5H8M16 6.5H18V17.5H16"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12.4 8.5V15.5M10.4 10L12.4 8.5M10.4 15.5H14.4"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Unified 3D Footnote Cube emblem (matches the [1] cube favicon). */
 export function PrismEmblem({ size = 'h-8 w-8' }) {
   return (
     <div
@@ -51,12 +72,12 @@ export function PrismEmblem({ size = 'h-8 w-8' }) {
       }}
     >
       <div className="prism-cube" aria-hidden="true">
-        <span className="prism-face prism-front" />
-        <span className="prism-face prism-back" />
-        <span className="prism-face prism-right" />
-        <span className="prism-face prism-left" />
-        <span className="prism-face prism-top" />
-        <span className="prism-face prism-bottom" />
+        <span className="prism-face prism-front"><CubeFaceGlyph /></span>
+        <span className="prism-face prism-back"><CubeFaceGlyph /></span>
+        <span className="prism-face prism-right"><CubeFaceGlyph /></span>
+        <span className="prism-face prism-left"><CubeFaceGlyph /></span>
+        <span className="prism-face prism-top"><CubeFaceGlyph /></span>
+        <span className="prism-face prism-bottom"><CubeFaceGlyph /></span>
       </div>
     </div>
   );
@@ -79,11 +100,51 @@ export default function TopCommandBar({
 }) {
   const [searchInput, setSearchInput] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [remoteResults, setRemoteResults] = useState([]);
   const [spotlight, setSpotlight] = useState({ x: 50, y: 50, tiltX: 0, tiltY: 0, active: false });
   const inputRef = useRef(null);
   const navRef = useRef(null);
 
-  const suggestions = useMemo(() => searchStockDirectory(searchInput, 6), [searchInput]);
+  useEffect(() => {
+    const q = searchInput.trim();
+    if (q.length < 2) {
+      setRemoteResults([]);
+      return undefined;
+    }
+    let alive = true;
+    const t = setTimeout(() => {
+      searchGlobalStocks(q, 8)
+        .then((res) => {
+          if (!alive) return;
+          setRemoteResults(
+            (res?.results || []).map((r) => ({
+              ticker: r.symbol,
+              name: r.name,
+              sector: r.country === 'Bangladesh' ? 'Bangladesh (DSE)' : r.exchange || r.sector,
+            }))
+          );
+        })
+        .catch(() => {});
+    }, 200);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [searchInput]);
+
+  const suggestions = useMemo(() => {
+    const local = searchStockDirectory(searchInput, 6);
+    const seen = new Set(local.map((x) => x.ticker));
+    const merged = [...local];
+    for (const r of remoteResults) {
+      if (!seen.has(r.ticker)) {
+        seen.add(r.ticker);
+        merged.push(r);
+      }
+      if (merged.length >= 8) break;
+    }
+    return merged;
+  }, [searchInput, remoteResults]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -130,10 +191,13 @@ export default function TopCommandBar({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (suggestions.length > 0 && !/^[A-Z0-9.\-]{1,6}$/.test(searchInput.trim().toUpperCase())) {
-      pickTicker(suggestions[0].ticker);
+    const raw = searchInput.trim();
+    if (!raw) return;
+    if (suggestions.length > 0) {
+      const exact = suggestions.find((s) => s.ticker.toUpperCase() === raw.toUpperCase());
+      pickTicker(exact ? exact.ticker : suggestions[0].ticker);
     } else {
-      pickTicker(searchInput);
+      pickTicker(raw);
     }
   };
 
@@ -230,7 +294,7 @@ export default function TopCommandBar({
           <div className="hidden md:block relative flex-1 max-w-sm">
             <form onSubmit={handleSubmit}>
               <label htmlFor="ticker-search" className="sr-only">
-                Search ticker or company
+                Search any company worldwide
               </label>
               <div className="flex items-center fn-inset px-3 py-1.5 focus-within:border-[var(--accent-border)] transition-colors">
                 <Search className="h-3.5 w-3.5 text-[var(--text-muted)] mr-2 shrink-0" strokeWidth={1.6} />
@@ -243,7 +307,7 @@ export default function TopCommandBar({
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search ticker or company (NVDA, Costco, JPM)..."
+                  placeholder="Search any company (NVDA, Grameenphone, Toyota)..."
                   className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                 />
                 <kbd className="hidden lg:inline ml-2 px-1.5 py-0.5 rounded text-[10.5px] font-mono-num text-[var(--text-muted)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shrink-0">

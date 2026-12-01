@@ -6,6 +6,7 @@ import {
   getSmartDefaultPeer,
   getStoredAdmin,
   ingestCompanyFiling,
+  searchGlobalStocks,
 } from './lib/api';
 import { readInitialUrlState, syncSeoAndUrl } from './lib/seo';
 import { useTheme } from './lib/theme';
@@ -84,15 +85,40 @@ export default function App() {
 
   const handleSelectTicker = useCallback(
     async (rawTicker) => {
-      const sym = rawTicker.trim().toUpperCase();
-      if (!sym) return;
+      const raw = (rawTicker || '').trim();
+      if (!raw) return;
 
       setLoadingOverview(true);
       setLandingError('');
       setWorkspaceError('');
 
+      let sym = raw.toUpperCase();
+      // If user typed a company name (contains space or lowercase words), smoothly resolve it first
+      if (/\s/.test(raw) || raw.length > 10) {
+        try {
+          const sr = await searchGlobalStocks(raw, 1);
+          if (sr?.results?.[0]?.symbol) {
+            sym = sr.results[0].symbol;
+          }
+        } catch {
+          // fall through to direct lookup
+        }
+      }
+
       try {
-        const data = await fetchCompanyOverview(sym);
+        let data;
+        try {
+          data = await fetchCompanyOverview(sym);
+        } catch (firstErr) {
+          // Smooth fallback: try resolving via global + Bangladesh search before showing an error
+          const sr = await searchGlobalStocks(raw, 1).catch(() => null);
+          const resolved = sr?.results?.[0]?.symbol;
+          if (resolved && resolved !== sym) {
+            data = await fetchCompanyOverview(resolved);
+          } else {
+            throw firstErr;
+          }
+        }
         setActiveTicker(data.ticker);
         setOverview(data);
         setActiveTab((prev) => (prev === 'admin' ? 'overview' : prev));
@@ -105,7 +131,7 @@ export default function App() {
             chunkCount: data.rag_status.chunk_count,
             filingDate: data.rag_status.filing_date,
           });
-        } else {
+        } else if (!data.ticker.endsWith('.BD')) {
           triggerBackgroundIngest(data.ticker);
         }
 
@@ -114,11 +140,14 @@ export default function App() {
           fetchPeerComparison(data.ticker, defaultPeer).catch(() => {});
         }, 450);
       } catch (err) {
-        const msg = err.message || `Could not load equity data for '${sym}'.`;
+        const rawMsg = err.message || '';
+        const cleanMsg = /ticker/i.test(rawMsg)
+          ? `We couldn't find a matching company for "${raw}". Try searching by company name (e.g., NVIDIA, Grameenphone, Toyota, Reliance).`
+          : rawMsg || `We couldn't find market data for "${raw}". Try another company name.`;
         if (!activeTicker) {
-          setLandingError(msg);
+          setLandingError(cleanMsg);
         } else {
-          setWorkspaceError(msg);
+          setWorkspaceError(cleanMsg);
         }
       } finally {
         setLoadingOverview(false);

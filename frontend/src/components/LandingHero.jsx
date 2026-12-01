@@ -14,12 +14,13 @@ import {
   formatPercent,
   formatPrice,
   prefetchTickerOverview,
+  searchGlobalStocks,
 } from '../lib/api';
 import { SECTORS, STOCK_DIRECTORY, searchStockDirectory } from '../lib/stocks';
 import ParticleField from './ParticleField';
 import ScrollReveal from './ScrollReveal';
 
-const HERO_CHIPS = ['NVDA', 'AAPL', 'MSFT', 'AMD', 'PLTR', 'LLY', 'COST', 'JPM'];
+const HERO_CHIPS = ['NVDA', 'AAPL', 'MSFT', 'GP.BD', 'SQURPHARMA.BD', 'RELIANCE.NS', '7203.T', 'ASML.AS'];
 
 export default function LandingHero({
   onSelectTicker,
@@ -31,6 +32,7 @@ export default function LandingHero({
 }) {
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [remoteResults, setRemoteResults] = useState([]);
   const [sector, setSector] = useState('All');
   const [sortBy, setSortBy] = useState('default'); // 'default' | 'price' | 'change' | 'mcap'
   const [sortDir, setSortDir] = useState('desc');
@@ -40,7 +42,46 @@ export default function LandingHero({
   const [refreshing, setRefreshing] = useState(false);
   const prevPricesRef = useRef({});
 
-  const suggestions = useMemo(() => searchStockDirectory(query, 6), [query]);
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setRemoteResults([]);
+      return undefined;
+    }
+    let alive = true;
+    const t = setTimeout(() => {
+      searchGlobalStocks(q, 8)
+        .then((res) => {
+          if (!alive) return;
+          setRemoteResults(
+            (res?.results || []).map((r) => ({
+              ticker: r.symbol,
+              name: r.name,
+              sector: r.country === 'Bangladesh' ? 'Bangladesh (DSE)' : r.exchange || r.sector,
+            }))
+          );
+        })
+        .catch(() => {});
+    }, 200);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [query]);
+
+  const suggestions = useMemo(() => {
+    const local = searchStockDirectory(query, 6);
+    const seen = new Set(local.map((x) => x.ticker));
+    const merged = [...local];
+    for (const r of remoteResults) {
+      if (!seen.has(r.ticker)) {
+        seen.add(r.ticker);
+        merged.push(r);
+      }
+      if (merged.length >= 8) break;
+    }
+    return merged;
+  }, [query, remoteResults]);
 
   const loadQuotes = useCallback(async () => {
     setRefreshing(true);
@@ -96,10 +137,13 @@ export default function LandingHero({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (suggestions.length > 0 && !/^[A-Z0-9.\-]{1,6}$/.test(query.trim().toUpperCase())) {
-      handlePickTicker(suggestions[0].ticker);
+    const raw = query.trim();
+    if (!raw) return;
+    if (suggestions.length > 0) {
+      const exact = suggestions.find((s) => s.ticker.toUpperCase() === raw.toUpperCase());
+      handlePickTicker(exact ? exact.ticker : suggestions[0].ticker);
     } else {
-      handlePickTicker(query);
+      handlePickTicker(raw);
     }
   };
 
@@ -191,7 +235,7 @@ export default function LandingHero({
                     onFocus={() => setSearchFocused(true)}
                     onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search any US ticker or company — NVDA, Costco, Eli Lilly, JPM..."
+                    placeholder="Search any company worldwide — NVIDIA, Grameenphone, Toyota, Reliance..."
                     disabled={Boolean(loadingTicker)}
                     autoFocus
                     className="flex-1 bg-transparent border-0 py-2 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"

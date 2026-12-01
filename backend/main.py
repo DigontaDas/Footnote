@@ -35,6 +35,7 @@ from services.cache_store import clear_cache_entries, init_cache_db
 from services.comparison import compare_peers, compare_peers_metrics_fast
 from services.concurrency import SINGLEFLIGHT
 from services.dcf_engine import DCFInput, DCFOutput, calculate_dcf
+from services.global_markets import search_global_companies
 from services.llm_client import get_llm_config
 from services.market_data import (
     TickerNotFoundError,
@@ -233,20 +234,30 @@ def api_admin_reindex_chroma(
 # ---------------------------------------------------------------------------
 
 
+@app.get("/api/market/search", tags=["Market Data"])
+def api_market_search(
+    q: str = Query(..., min_length=1, max_length=80, description="Company name, country, or stock symbol."),
+    limit: int = Query(10, ge=1, le=20),
+) -> Dict[str, Any]:
+    """Smooth worldwide + Bangladesh DSE company search autocomplete."""
+    results = search_global_companies(q, limit=limit)
+    return {"query": q, "count": len(results), "results": results}
+
+
 @app.get("/api/market/quotes", tags=["Market Data"])
 def api_market_batch_quotes(
     request: Request,
     tickers: str = Query(
         "NVDA,AAPL,MSFT,AMZN,GOOGL,META,TSLA,AMD",
-        max_length=260,
-        description="Comma-separated list of up to 30 US stock tickers.",
+        max_length=650,
+        description="Comma-separated list of up to 50 global stock symbols.",
     ),
 ) -> Dict[str, Any]:
     raw_list = [t.strip() for t in tickers.split(",") if t.strip()]
     if not raw_list:
-        raise HTTPException(status_code=400, detail="Provide at least one ticker symbol.")
-    if len(raw_list) > 30:
-        raise HTTPException(status_code=400, detail="Maximum 30 tickers per batch quote request.")
+        raise HTTPException(status_code=400, detail="Please enter at least one company or stock symbol.")
+    if len(raw_list) > 50:
+        raise HTTPException(status_code=400, detail="Maximum 50 stocks per batch quote request.")
     try:
         return get_batch_live_quotes(raw_list)
     except Exception as exc:

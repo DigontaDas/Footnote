@@ -38,7 +38,7 @@ ANALYST_LIMITS = (
     int(os.getenv("RATE_LIMIT_ANALYST_RAG_RPM", "80")),
 )
 
-TICKER_REGEX = re.compile(r"^[A-Z0-9.\-]{1,10}$")
+TICKER_REGEX = re.compile(r"^[A-Z0-9.\-]{1,18}$")
 
 # Application-layer WAF patterns for URL path / query / header injection probes
 _WAF_PATTERNS = [
@@ -56,11 +56,11 @@ _PROMPT_INJECTION_PATTERNS = [
 
 
 def validate_ticker_symbol(raw_ticker: str) -> str:
-    """Strict allowlist validation preventing path traversal, SSRF, and injection via ticker params."""
+    """Strict allowlist validation preventing path traversal, SSRF, and injection via symbol params."""
     clean = (raw_ticker or "").strip().upper()
     if not clean or not TICKER_REGEX.match(clean) or ".." in clean:
         raise ValueError(
-            f"Invalid ticker symbol '{raw_ticker[:24]}'. Must be 1–10 alphanumeric US exchange characters."
+            f"We couldn't find '{raw_ticker[:24]}'. Try searching by company name (e.g., NVIDIA, Grameenphone, Toyota, Reliance)."
         )
     return clean
 
