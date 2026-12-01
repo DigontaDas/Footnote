@@ -162,9 +162,14 @@ export default function App() {
     [activeTicker, triggerBackgroundIngest]
   );
 
+  const didConsumeInitialUrl = useRef(false);
+
   useEffect(() => {
-    if (initialUrl.current.ticker) {
-      handleSelectTicker(initialUrl.current.ticker);
+    if (!didConsumeInitialUrl.current && initialUrl.current.ticker) {
+      didConsumeInitialUrl.current = true;
+      const startTicker = initialUrl.current.ticker;
+      initialUrl.current.ticker = null;
+      handleSelectTicker(startTicker);
     }
   }, [handleSelectTicker]);
 
@@ -221,11 +226,17 @@ export default function App() {
   }, [activeTicker, autoSyncEnabled]);
 
   const handleGoHome = useCallback(() => {
+    initialUrl.current.ticker = null;
+    didConsumeInitialUrl.current = true;
     setActiveTicker(null);
     setOverview(null);
     setActiveTab('overview');
     setLandingError('');
     setWorkspaceError('');
+    if (window.location.search) {
+      window.history.replaceState({}, '', '/');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleGuideJump = useCallback(
