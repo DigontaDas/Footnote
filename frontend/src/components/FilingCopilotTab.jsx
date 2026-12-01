@@ -31,12 +31,16 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
   const [mobilePane, setMobilePane] = useState('chat'); // 'chat' | 'source'
   const chatEndRef = useRef(null);
 
+  const isNonSecListing = ticker.includes('.');
+
   useEffect(() => {
     setMessages([]);
     setSelectedCitation(null);
     setActiveCitationsPool([]);
-    onEnsureIngested(ticker);
-  }, [ticker, onEnsureIngested]);
+    if (!isNonSecListing) {
+      onEnsureIngested(ticker);
+    }
+  }, [ticker, isNonSecListing, onEnsureIngested]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -159,17 +163,36 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
 
         {/* Conversation Body */}
         <div className="flex-1 min-h-0 px-4 sm:px-6 py-6 flex flex-col gap-6 overflow-y-auto">
-          {ingestState.loading && messages.length === 0 && (
+          {isNonSecListing && messages.length === 0 && (
+            <div className="fn-inset p-4 space-y-2">
+              <div className="font-mono-num text-[12px] font-medium" style={{ color: 'var(--accent)' }}>
+                International / DSE Exchange Listing ({ticker})
+              </div>
+              <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                SEC EDGAR Form 10-K filings apply to US-listed registrants (e.g., NVDA, AAPL, MSFT).
+                For {overview?.company_name || ticker}, explore live pricing, history charts, and
+                technical indicators in the <strong>Overview</strong> and <strong>Signals</strong> tabs.
+              </p>
+            </div>
+          )}
+
+          {!isNonSecListing && ingestState.loading && messages.length === 0 && (
             <div className="fn-inset p-4 space-y-2.5">
-              <div className="flex items-center gap-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--text-secondary)]" />
-                <span className="font-mono-num text-[12px] text-[var(--text-primary)] font-medium">
-                  Indexing Form 10-K
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--text-secondary)]" />
+                  <span className="font-mono-num text-[12px] text-[var(--text-primary)] font-medium">
+                    Indexing Form 10-K
+                  </span>
+                </div>
+                <span className="font-mono-num text-[10.5px] px-2 py-0.5 rounded border border-[var(--accent-border)] text-[var(--accent)]">
+                  Free Cloud Tier
                 </span>
               </div>
               <p className="text-[13px] text-[var(--text-secondary)]">
                 Downloading {overview?.company_name || ticker}&apos;s latest 10-K from SEC EDGAR and
-                splitting sections into numbered paragraphs.
+                indexing numbered paragraphs (first load on the Free Cloud Tier takes ~10–25s; cached
+                instantly afterward). You can already type a question below!
               </p>
             </div>
           )}

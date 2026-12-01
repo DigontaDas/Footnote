@@ -58,19 +58,37 @@ export default function PeerCompareTab({ activeTicker }) {
       setError('');
       setSelectedCitation(null);
 
-      fetchPeerComparisonFast(tickerA, tickerB)
-        .then((fastRes) => {
-          if (!cancelled) {
-            setData((prev) => prev || fastRes);
-            setLoading(false);
-            if (!fastRes.partial_metrics_only) {
-              setLoadingRisks(false);
-              setSelectedCitation(fastRes.citations?.[0] || null);
-            }
+      // Stage 1: Load fast side-by-side financial metrics FIRST so the table always renders reliably
+      let fastLoaded = false;
+      try {
+        const fastRes = await fetchPeerComparisonFast(tickerA, tickerB);
+        if (!cancelled) {
+          setData(fastRes);
+          setLoading(false);
+          fastLoaded = true;
+          if (!fastRes.partial_metrics_only) {
+            setLoadingRisks(false);
+            setSelectedCitation(fastRes.citations?.[0] || null);
+            return;
           }
-        })
-        .catch(() => {});
+        }
+      } catch (fastErr) {
+        if (!cancelled) {
+          setError(fastErr.message || 'Unable to load comparison metrics right now.');
+          setLoading(false);
+          setLoadingRisks(false);
+          return;
+        }
+      }
 
+      // Skip SEC 10-K Item 1A AI risk diff if either symbol is an international/DSE listing without SEC 10-K
+      const isInternational = tickerA.includes('.') || tickerB.includes('.');
+      if (isInternational) {
+        if (!cancelled) setLoadingRisks(false);
+        return;
+      }
+
+      // Stage 2: Deep 10-K Item 1A AI risk comparison (graceful on Free Cloud Tier — never wipes Stage 1 table!)
       try {
         const fullRes = await fetchPeerComparison(tickerA, tickerB);
         if (!cancelled) {
@@ -78,7 +96,9 @@ export default function PeerCompareTab({ activeTicker }) {
           setSelectedCitation(fullRes.citations?.[0] || null);
         }
       } catch (err) {
-        if (!cancelled) setError(err.message || 'Failed to run peer comparison.');
+        if (!cancelled && !fastLoaded) {
+          setError(err.message || 'Failed to run peer comparison.');
+        }
       } finally {
         if (!cancelled) {
           setLoading(false);

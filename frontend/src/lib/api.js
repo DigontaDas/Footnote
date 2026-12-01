@@ -51,7 +51,7 @@ export function setStoredAdmin(token, user) {
   }
 }
 
-async function requestJson(path, options = {}) {
+async function requestJson(path, options = {}, retries = 1) {
   const { token } = getStoredAdmin();
   const headers = {
     'Content-Type': 'application/json',
@@ -59,17 +59,36 @@ async function requestJson(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (netErr) {
+    if (retries > 0) {
+      await new Promise((r) => setTimeout(r, 1600));
+      return requestJson(path, options, retries - 1);
+    }
+    throw new Error(
+      'Free Cloud Tier server is waking up or busy indexing a large SEC filing (~20s). Please try again in a moment.'
+    );
+  }
+
+  if ((res.status === 502 || res.status === 503 || res.status === 504) && retries > 0) {
+    await new Promise((r) => setTimeout(r, 1800));
+    return requestJson(path, options, retries - 1);
+  }
 
   if (res.status === 401 && token && path.startsWith('/api/admin') && !path.endsWith('/unlock')) {
     setStoredAdmin(null, null);
   }
 
   if (!res.ok) {
-    let errMessage = `Request failed (${res.status})`;
+    let errMessage =
+      res.status === 502 || res.status === 503
+        ? 'Free Cloud Tier reached its memory/spin-up limit on this heavy request. Please retry in a few seconds.'
+        : `Request failed (${res.status})`;
     try {
       const data = await res.json();
       if (data?.detail) {

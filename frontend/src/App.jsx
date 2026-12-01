@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import {
   fetchCompanyOverview,
   fetchLiveQuote,
-  fetchPeerComparison,
+  fetchPeerComparisonFast,
   getSmartDefaultPeer,
   getStoredAdmin,
   ingestCompanyFiling,
@@ -14,6 +14,7 @@ import { useWatchlist } from './lib/stocks';
 import TopCommandBar from './components/TopCommandBar';
 import LandingHero from './components/LandingHero';
 import Footer3D from './components/Footer3D';
+import PricingPlansSection from './components/PricingPlansSection';
 import UserGuideModal from './components/UserGuideModal';
 import WatchlistAlertsDrawer from './components/WatchlistAlertsDrawer';
 import FloatingNewsRipple from './components/FloatingNewsRipple';
@@ -131,13 +132,19 @@ export default function App() {
             chunkCount: data.rag_status.chunk_count,
             filingDate: data.rag_status.filing_date,
           });
-        } else if (!data.ticker.endsWith('.BD')) {
-          triggerBackgroundIngest(data.ticker);
+        } else {
+          setIngestState({
+            ticker: data.ticker,
+            loading: false,
+            indexed: false,
+            chunkCount: 0,
+            filingDate: null,
+          });
         }
 
         const defaultPeer = getSmartDefaultPeer(data.ticker);
         setTimeout(() => {
-          fetchPeerComparison(data.ticker, defaultPeer).catch(() => {});
+          fetchPeerComparisonFast(data.ticker, defaultPeer).catch(() => {});
         }, 450);
       } catch (err) {
         const rawMsg = err.message || '';
@@ -336,6 +343,8 @@ export default function App() {
           </div>
         </Suspense>
       )}
+
+      <PricingPlansSection />
 
       <Footer3D
         activeTicker={activeTicker}

@@ -7,6 +7,7 @@ and clean 10-K filing sections (Item 1, Item 1A, Item 7) backed by SQLite cachin
 
 from __future__ import annotations
 
+import gc
 import math
 import os
 import re
@@ -220,10 +221,20 @@ def _merge_series(primary: Dict[str, float], fallback: Dict[str, float]) -> Dict
     return merged
 
 
+def _is_low_memory_cloud() -> bool:
+    """Detect 512 MB cloud containers (e.g., Render Free) so heavy 300 MB XBRL/DOM parses are bypassed."""
+    if os.getenv("FULL_EDGAR_MEMORY", "").strip().lower() in {"1", "true", "yes"}:
+        return False
+    return (
+        os.getenv("RENDER", "").strip().lower() == "true"
+        or os.getenv("LOW_MEMORY_MODE", "").strip().lower() in {"1", "true", "yes"}
+    )
+
+
 def _fetch_standardized_financials(ticker: str, yf_ticker: yf.Ticker) -> Dict[str, Any]:
     """
     Build 3–5 years of standardized annual Income Statement, Balance Sheet, and Cash Flow
-    metrics using `edgartools` XBRL first and `yfinance` as per-metric/per-year fallback.
+    metrics using `edgartools` XBRL first (on full-RAM hosts) and `yfinance` as fast fallback.
     """
     cached = get_cached("financials_v1", ticker)
     if cached:
@@ -233,31 +244,32 @@ def _fetch_standardized_financials(ticker: str, yf_ticker: yf.Ticker) -> Dict[st
     edgar_bal_df = None
     edgar_cf_df = None
 
-    try:
-        company = Company(ticker)
-        if company and getattr(company, "cik", None):
-            fin = company.get_financials()
-            if fin is not None:
-                for m_name in ("income_statement", "get_income_statement"):
-                    fn = getattr(fin, m_name, None)
-                    if callable(fn):
-                        edgar_inc_df = _statement_to_df(fn())
-                        if edgar_inc_df is not None:
-                            break
-                for m_name in ("balance_sheet", "get_balance_sheet"):
-                    fn = getattr(fin, m_name, None)
-                    if callable(fn):
-                        edgar_bal_df = _statement_to_df(fn())
-                        if edgar_bal_df is not None:
-                            break
-                for m_name in ("cashflow_statement", "cash_flow_statement", "get_cash_flow_statement"):
-                    fn = getattr(fin, m_name, None)
-                    if callable(fn):
-                        edgar_cf_df = _statement_to_df(fn())
-                        if edgar_cf_df is not None:
-                            break
-    except Exception as exc:
-        print(f"[EDGAR XBRL Notice] {ticker}: fallback to yfinance where needed ({exc})")
+    if Company is not None and not _is_low_memory_cloud():
+        try:
+            company = Company(ticker)
+            if company and getattr(company, "cik", None):
+                fin = company.get_financials()
+                if fin is not None:
+                    for m_name in ("income_statement", "get_income_statement"):
+                        fn = getattr(fin, m_name, None)
+                        if callable(fn):
+                            edgar_inc_df = _statement_to_df(fn())
+                            if edgar_inc_df is not None:
+                                break
+                    for m_name in ("balance_sheet", "get_balance_sheet"):
+                        fn = getattr(fin, m_name, None)
+                        if callable(fn):
+                            edgar_bal_df = _statement_to_df(fn())
+                            if edgar_bal_df is not None:
+                                break
+                    for m_name in ("cashflow_statement", "cash_flow_statement", "get_cash_flow_statement"):
+                        fn = getattr(fin, m_name, None)
+                        if callable(fn):
+                            edgar_cf_df = _statement_to_df(fn())
+                            if edgar_cf_df is not None:
+                                break
+        except Exception as exc:
+            print(f"[EDGAR XBRL Notice] {ticker}: fallback to yfinance where needed ({exc})")
 
     inc_years = _extract_year_columns(edgar_inc_df) if edgar_inc_df is not None else {}
     bal_years = _extract_year_columns(edgar_bal_df) if edgar_bal_df is not None else {}
@@ -934,10 +946,11 @@ def _fetch_filing_sections_uncached(clean_ticker: str, clean_form: str, cache_ns
     )
 
     filing_obj = None
-    try:
-        filing_obj = latest_filing.obj()
-    except Exception as exc:
-        print(f"[EDGAR Notice] {clean_ticker} {clean_form} .obj() parse warning: {exc}")
+    if not _is_low_memory_cloud():
+        try:
+            filing_obj = latest_filing.obj()
+        except Exception as exc:
+            print(f"[EDGAR Notice] {clean_ticker} {clean_form} .obj() parse warning: {exc}")
 
     item_1 = ""
     item_1a = ""
@@ -959,11 +972,13 @@ def _fetch_filing_sections_uncached(clean_ticker: str, clean_form: str, cache_ns
             ["Item 7", "ITEM 7", "Item 7.", "Item 2"],
             ["management_discussion", "mda"],
         )
+        del filing_obj
+        gc.collect()
 
-    # Fallback full-text regex extraction if any core section was empty (e.g. custom HTML layout)
+    # Fast, low-RAM full-text regex extraction (primary on 512 MB Render Free, fallback on desktop)
     if not (item_1 and item_1a and item_7):
         try:
-            full_text = latest_filing.text() or ""
+            full_text = (latest_filing.text() or "")[:1_600_000]
         except Exception:
             full_text = ""
 
@@ -986,6 +1001,8 @@ def _fetch_filing_sections_uncached(clean_ticker: str, clean_form: str, cache_ns
                     [r"item\s+7\.?\s+management['’]?s\s+discussion"],
                     [r"item\s+7a\.?\s+quantitative", r"item\s+8\.?\s+financial\s+statements"],
                 )
+            del full_text
+            gc.collect()
 
     # Cap overly massive sections (~120k chars per section) so chunking & embedding remain snappy
     sections_dict: Dict[str, str] = {}

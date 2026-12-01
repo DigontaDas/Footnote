@@ -8,6 +8,7 @@ grounded answers with verbatim filing citations.
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 import threading
@@ -18,6 +19,7 @@ import chromadb
 from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from .cache_store import get_cached, set_cached
 from .concurrency import SINGLEFLIGHT
 from .llm_client import extractive_grounded_answer, generate_grounded_completion, get_llm_config
 from .market_data import TickerNotFoundError, get_filing_sections
@@ -114,9 +116,70 @@ def get_filing_collection():
         return _COLLECTION
 
 
+def _is_low_memory_rag() -> bool:
+    """Use zero-RAM SQLite BM25 lexical index on 512 MB Render Free containers so ONNX never OOMs."""
+    if os.getenv("ENABLE_CLOUD_CHROMA", "").strip().lower() in {"1", "true", "yes"}:
+        return False
+    return (
+        os.getenv("RENDER", "").strip().lower() == "true"
+        or os.getenv("LOW_MEMORY_MODE", "").strip().lower() in {"1", "true", "yes"}
+    )
+
+
+def _bm25_rank_chunks(chunks: List[Dict[str, Any]], query_text: str, k: int, section_filter: Optional[str] = None) -> List[Dict[str, Any]]:
+    pool = [c for c in chunks if (not section_filter or c.get("section") == section_filter)]
+    if not pool:
+        return []
+    q_tokens = [t for t in re.findall(r"[a-z0-9]+", query_text.lower()) if len(t) > 2]
+    if not q_tokens:
+        return pool[:k]
+
+    n_docs = len(pool)
+    doc_tokens = [re.findall(r"[a-z0-9]+", c.get("excerpt", "").lower()) for c in pool]
+    avg_dl = (sum(len(dt) for dt in doc_tokens) / n_docs) or 1.0
+    df_map = {qt: sum(1 for dt in doc_tokens if qt in dt) for qt in set(q_tokens)}
+
+    scored = []
+    for idx, dt in enumerate(doc_tokens):
+        dl = len(dt) or 1
+        tf_counts: Dict[str, int] = {}
+        for tok in dt:
+            if tok in df_map:
+                tf_counts[tok] = tf_counts.get(tok, 0) + 1
+        score = 0.0
+        for qt in set(q_tokens):
+            tf = tf_counts.get(qt, 0)
+            if tf == 0:
+                continue
+            df = df_map.get(qt, 0)
+            idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+            score += idf * ((tf * 2.5) / (tf + 1.5 * (1.0 - 0.75 + 0.75 * (dl / avg_dl))))
+        scored.append((score, idx))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    out = []
+    for sc, idx in scored[:k]:
+        item = dict(pool[idx])
+        item["score"] = round(min(0.99, max(0.05, sc / 12.0)), 4)
+        out.append(item)
+    return out
+
+
 def get_ingestion_status(ticker: str) -> Dict[str, Any]:
-    """Check whether `ticker` is already indexed in ChromaDB."""
+    """Check whether `ticker` is already indexed in SQLite BM25 (cloud) or ChromaDB (desktop)."""
     clean_ticker = ticker.strip().upper()
+    if _is_low_memory_rag():
+        lite = get_cached("sqlite_filing_chunks_v1", clean_ticker)
+        if isinstance(lite, dict) and lite.get("chunks"):
+            return {
+                "ticker": clean_ticker,
+                "indexed": True,
+                "chunk_count": len(lite["chunks"]),
+                "filing_date": lite.get("filing_date"),
+                "form": lite.get("form", "10-K"),
+            }
+        return {"ticker": clean_ticker, "indexed": False, "chunk_count": 0, "filing_date": None, "form": "10-K"}
+
     collection = get_filing_collection()
     existing = collection.get(where={"ticker": clean_ticker}, include=["metadatas"])
     ids = existing.get("ids") or []
@@ -165,6 +228,67 @@ def _ingest_company_filing_inner(clean_ticker: str, clean_form: str, force: bool
     filing_data = get_filing_sections(clean_ticker, form=clean_form)
     filing_date = filing_data.get("filing_date", "")
     sections: Dict[str, str] = filing_data.get("sections", {})
+
+    if _is_low_memory_rag():
+        existing_lite = get_cached("sqlite_filing_chunks_v1", clean_ticker)
+        if isinstance(existing_lite, dict) and existing_lite.get("chunks") and not force:
+            if existing_lite.get("filing_date") == filing_date:
+                return {
+                    "ticker": clean_ticker,
+                    "company_name": filing_data.get("company_name", clean_ticker),
+                    "form": clean_form,
+                    "filing_date": filing_date,
+                    "period_of_report": filing_data.get("period_of_report"),
+                    "accession_number": filing_data.get("accession_number"),
+                    "status": "cached",
+                    "chunk_count": len(existing_lite["chunks"]),
+                    "sections_indexed": list(sections.keys()),
+                }
+
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=720,
+            chunk_overlap=110,
+            separators=["\n\n", "\n", ". ", "; ", " "],
+            keep_separator=False,
+        )
+        lite_chunks: List[Dict[str, Any]] = []
+        for section_title, section_text in sections.items():
+            if not section_text or len(section_text.strip()) < 80:
+                continue
+            short_code = SECTION_CODE_MAP.get(section_title, "Sec")
+            para_num = 0
+            for raw_chunk in splitter.split_text(section_text):
+                cleaned_chunk = re.sub(r"\s+", " ", raw_chunk).strip()
+                if len(cleaned_chunk) < 90:
+                    continue
+                para_num += 1
+                chunk_id = f"{clean_ticker}_{form_slug}_{short_code}_{para_num}"
+                lite_chunks.append(
+                    {
+                        "chunk_id": chunk_id,
+                        "section": section_title,
+                        "paragraph_num": para_num,
+                        "filing_date": filing_date,
+                        "excerpt": cleaned_chunk,
+                    }
+                )
+        set_cached(
+            "sqlite_filing_chunks_v1",
+            clean_ticker,
+            {"filing_date": filing_date, "form": clean_form, "chunks": lite_chunks},
+            ttl_seconds=7 * 86400,
+        )
+        return {
+            "ticker": clean_ticker,
+            "company_name": filing_data.get("company_name", clean_ticker),
+            "form": clean_form,
+            "filing_date": filing_date,
+            "period_of_report": filing_data.get("period_of_report"),
+            "accession_number": filing_data.get("accession_number"),
+            "status": "ingested",
+            "chunk_count": len(lite_chunks),
+            "sections_indexed": list(sections.keys()),
+        }
 
     collection = get_filing_collection()
     existing = collection.get(where={"ticker": clean_ticker}, include=["metadatas"])
@@ -260,6 +384,31 @@ def retrieve_chunks(
     status = get_ingestion_status(clean_ticker)
     if not status["indexed"]:
         ingest_company_filing(clean_ticker, form="10-K")
+
+    if _is_low_memory_rag():
+        lite = get_cached("sqlite_filing_chunks_v1", clean_ticker) or {}
+        chunks_pool = lite.get("chunks") or []
+        if section_filter:
+            return _bm25_rank_chunks(chunks_pool, query_text, n_results, section_filter=section_filter)
+        q_low = query_text.lower()
+        pref = None
+        if any(k in q_low for k in ("risk", "item 1a", "threat", "vulnerability", "tariff", "export control")):
+            pref = "Item 1A: Risk Factors"
+        elif any(k in q_low for k in ("md&a", "mda", "item 7", "outlook", "results of operations", "liquidity", "margin")):
+            pref = "Item 7: MD&A"
+        broad = _bm25_rank_chunks(chunks_pool, query_text, n_results)
+        if not pref:
+            return broad
+        targeted = _bm25_rank_chunks(chunks_pool, query_text, max(4, n_results - 2), section_filter=pref)
+        merged: List[Dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for ch in targeted + broad:
+            if ch["chunk_id"] not in seen_ids:
+                seen_ids.add(ch["chunk_id"])
+                merged.append(ch)
+            if len(merged) >= n_results:
+                break
+        return merged
 
     collection = get_filing_collection()
 
