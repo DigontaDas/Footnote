@@ -1,8 +1,9 @@
 """
-Two-Tier Cache Store (`services/cache_store.py`):
-- L1: Thread-safe bounded in-memory TTL LRU cache (`maxsize=256`) for sub-0.2ms hot ticker reads.
-- L2: Persistent SQLite WAL store (`cache.db`) initialized once at startup to avoid DDL contention.
-Supports Stale-While-Revalidate (`allow_stale=True`) for upstream circuit-breaker resilience.
+Two-Tier Cache Store & Hardened SQLite DBMS Layer (`services/cache_store.py`):
+- L1: Thread-safe bounded in-memory TTL LRU cache (`maxsize=320`) for sub-0.2ms hot ticker reads.
+- L2: Persistent SQLite WAL store (`cache.db`) with per-connection `busy_timeout=15000`,
+  `temp_store=MEMORY`, `cache_size=-8000` (8 MB page cache), composite & expiry indexes,
+  automatic lazy expired-row pruning, and passive WAL checkpointing to prevent unbounded growth.
 """
 
 from __future__ import annotations
@@ -23,9 +24,9 @@ _INIT_LOCK = threading.Lock()
 _INITIALIZED_PATH: Optional[Path] = None
 
 _L1_LOCK = threading.Lock()
-_L1_MAX_ITEMS = 256
+_L1_MAX_ITEMS = 320
 _L1_CACHE: "collections.OrderedDict[str, Tuple[Any, float]]" = collections.OrderedDict()
-_CACHE_STATS = {"l1_hits": 0, "l2_hits": 0, "misses": 0, "writes": 0}
+_CACHE_STATS = {"l1_hits": 0, "l2_hits": 0, "misses": 0, "writes": 0, "pruned": 0}
 
 
 def get_db_path() -> Path:
@@ -36,6 +37,22 @@ def get_db_path() -> Path:
             p = Path(__file__).resolve().parent.parent / p
         return p
     return DEFAULT_DB_PATH
+
+
+def get_sqlite_conn(db_path: Optional[Path] = None) -> sqlite3.Connection:
+    """
+    Open a properly tuned SQLite connection with per-connection PRAGMAs.
+    SQLite `busy_timeout`, `foreign_keys`, `temp_store`, and `cache_size` are per-connection,
+    so applying them here eliminates `database is locked` errors under concurrent FastAPI threads.
+    """
+    target = db_path or init_cache_db()
+    conn = sqlite3.connect(str(target), timeout=15.0)
+    conn.execute("PRAGMA busy_timeout=15000;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute("PRAGMA temp_store=MEMORY;")
+    conn.execute("PRAGMA cache_size=-8000;")
+    conn.execute("PRAGMA foreign_keys=ON;")
+    return conn
 
 
 def init_cache_db() -> Path:
@@ -65,6 +82,8 @@ def init_cache_db() -> Path:
                 """
             )
             conn.execute("CREATE INDEX IF NOT EXISTS idx_kv_ticker ON kv_cache(ticker, namespace);")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_kv_namespace ON kv_cache(namespace);")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_kv_expires ON kv_cache(expires_at);")
             conn.commit()
         _INITIALIZED_PATH = db_path
     return db_path
@@ -88,7 +107,7 @@ def get_cached(namespace: str, ticker: str, allow_stale: bool = False) -> Option
 
     # 2. L2 SQLite WAL check
     db_path = init_cache_db()
-    with sqlite3.connect(str(db_path), timeout=15.0) as conn:
+    with get_sqlite_conn(db_path) as conn:
         row = conn.execute(
             "SELECT payload_json, expires_at FROM kv_cache WHERE cache_key = ?",
             (cache_key,),
@@ -128,14 +147,17 @@ def set_cached(namespace: str, ticker: str, payload: Any, ttl_seconds: int = 360
     expires_at = now + ttl_seconds
     serialized = json.dumps(payload, default=str)
 
+    should_prune = False
     with _L1_LOCK:
         _CACHE_STATS["writes"] += 1
+        if _CACHE_STATS["writes"] % 100 == 0:
+            should_prune = True
         _L1_CACHE[cache_key] = (copy.deepcopy(payload), expires_at)
         _L1_CACHE.move_to_end(cache_key)
         while len(_L1_CACHE) > _L1_MAX_ITEMS:
             _L1_CACHE.popitem(last=False)
 
-    with sqlite3.connect(str(db_path), timeout=15.0) as conn:
+    with get_sqlite_conn(db_path) as conn:
         conn.execute(
             """
             INSERT INTO kv_cache (cache_key, namespace, ticker, payload_json, created_at, expires_at)
@@ -147,10 +169,19 @@ def set_cached(namespace: str, ticker: str, payload: Any, ttl_seconds: int = 360
             """,
             (cache_key, namespace, ticker.upper(), serialized, now, expires_at),
         )
+        if should_prune:
+            # Keep stale entries up to 24h for circuit-breaker SWR, prune older expired rows
+            cur = conn.execute("DELETE FROM kv_cache WHERE expires_at < ?", (now - 86_400.0,))
+            if cur.rowcount:
+                with _L1_LOCK:
+                    _CACHE_STATS["pruned"] += cur.rowcount
+            conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
         conn.commit()
 
 
 def get_cache_stats() -> Dict[str, Any]:
+    db_path = get_db_path()
+    db_size_kb = round(db_path.stat().st_size / 1024.0, 1) if db_path.exists() else 0.0
     with _L1_LOCK:
         total_reads = _CACHE_STATS["l1_hits"] + _CACHE_STATS["l2_hits"] + _CACHE_STATS["misses"]
         hit_ratio = (
@@ -162,13 +193,14 @@ def get_cache_stats() -> Dict[str, Any]:
             **_CACHE_STATS,
             "l1_items": len(_L1_CACHE),
             "hit_ratio_pct": round(hit_ratio, 2),
+            "db_size_kb": db_size_kb,
         }
 
 
 def get_cache_namespace_summary() -> list[Dict[str, Any]]:
     db_path = init_cache_db()
     now = time.time()
-    with sqlite3.connect(str(db_path), timeout=15.0) as conn:
+    with get_sqlite_conn(db_path) as conn:
         rows = conn.execute(
             """
             SELECT namespace,
@@ -215,7 +247,7 @@ def clear_cache_entries(scope: str = "l1", target: Optional[str] = None) -> Dict
             removed_l1 = 0
 
     if scope != "l1":
-        with sqlite3.connect(str(db_path), timeout=15.0) as conn:
+        with get_sqlite_conn(db_path) as conn:
             if scope == "all":
                 cur = conn.execute("DELETE FROM kv_cache")
                 removed_l2 = cur.rowcount

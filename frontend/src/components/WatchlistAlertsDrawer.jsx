@@ -58,6 +58,15 @@ export default function WatchlistAlertsDrawer({ isOpen, onClose, activeTicker, o
     }
   }, [isOpen, activeTicker, loadConfig]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const flashNotice = (msg) => {

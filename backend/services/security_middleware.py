@@ -116,11 +116,12 @@ class SlidingWindowRateLimiter:
 
 
 class BruteForceGuard:
-    """Protects `/api/admin/unlock` from passcode brute-forcing (5 fails / 15 min lockout)."""
+    """Protects `/api/admin/unlock` from passcode brute-forcing (5 fails / 15 min lockout, bounded memory)."""
 
-    def __init__(self, max_failures: int = 5, lockout_seconds: int = 900) -> None:
+    def __init__(self, max_failures: int = 5, lockout_seconds: int = 900, max_tracked_ips: int = 5_000) -> None:
         self._max_failures = max_failures
         self._lockout_seconds = lockout_seconds
+        self._max_tracked_ips = max_tracked_ips
         self._failures: Dict[str, Deque[float]] = {}
         self._lock = threading.Lock()
         self.blocked_count = 0
@@ -142,7 +143,12 @@ class BruteForceGuard:
 
     def record_failure(self, client_ip: str) -> None:
         now = time.monotonic()
+        cutoff = now - self._lockout_seconds
         with self._lock:
+            if len(self._failures) >= self._max_tracked_ips:
+                stale = [k for k, d in self._failures.items() if not d or d[-1] < cutoff]
+                for k in stale[: len(stale) // 2 + 1]:
+                    self._failures.pop(k, None)
             dq = self._failures.setdefault(client_ip, collections.deque())
             dq.append(now)
 
@@ -204,6 +210,15 @@ class TelemetryMetrics:
 SYSTEM_METRICS = TelemetryMetrics()
 
 
+def get_client_ip(request: Request) -> str:
+    """Resolve client IP safely; honor X-Forwarded-For only when TRUST_PROXY_HEADERS=true."""
+    if os.getenv("TRUST_PROXY_HEADERS", "false").strip().lower() in {"1", "true", "yes"}:
+        xff = request.headers.get("x-forwarded-for", "").strip()
+        if xff:
+            return xff.split(",")[0].strip()[:64]
+    return request.client.host if request.client else "unknown"
+
+
 def _resolve_caller_identity_for_ratelimit(request: Request) -> Tuple[str, bool]:
     """Identify caller by verified Admin JWT if present, otherwise client IP."""
     auth_header = request.headers.get("authorization", "")
@@ -221,8 +236,7 @@ def _resolve_caller_identity_for_ratelimit(request: Request) -> Tuple[str, bool]
     if admin_key and req_key and req_key == admin_key:
         return "admin:api_key", True
 
-    client_host = request.client.host if request.client else "unknown"
-    return f"ip:{client_host}", False
+    return f"ip:{get_client_ip(request)}", False
 
 
 def _detect_waf_attack(raw_url: str) -> bool:
@@ -291,6 +305,19 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
                 )
                 self._attach_security_headers(resp, request.url.path, req_id, 0.2)
                 return resp
+            # WAF body check for XSS / SQLi / null-byte payloads inside JSON requests
+            if body_bytes and not request.url.path.startswith("/api/admin/unlock"):
+                body_str = body_bytes.decode("utf-8", errors="ignore")
+                if _detect_waf_attack(body_str):
+                    SYSTEM_METRICS.record_waf_block()
+                    elapsed_ms = (time.perf_counter() - start_perf) * 1000.0
+                    SYSTEM_METRICS.record(400, elapsed_ms)
+                    resp = JSONResponse(
+                        status_code=400,
+                        content={"detail": "Request payload rejected by security filter.", "request_id": req_id},
+                    )
+                    self._attach_security_headers(resp, request.url.path, req_id, elapsed_ms)
+                    return resp
 
         # 3. Sliding-Window Rate Limiting (skip OPTIONS & /api/health)
         path = request.url.path
@@ -354,8 +381,12 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
         response.headers["Cross-Origin-Resource-Policy"] = "same-site"
         response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
-        if path.startswith("/api/admin"):
+        if path.startswith("/api/admin") or path.startswith("/api/watchlist"):
             response.headers["Cache-Control"] = "no-store, max-age=0"
+        elif path.startswith("/api/market/quotes") or path.endswith("/quote"):
+            response.headers["Cache-Control"] = "public, max-age=15, stale-while-revalidate=30"
+        elif path.endswith("/overview") or path.endswith("/signals") or path.endswith("/news-signal"):
+            response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=120"
         if not response.headers.get("content-type", "").startswith("text/html"):
             response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         if rate_limit >= 0:

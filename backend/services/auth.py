@@ -132,6 +132,15 @@ def decode_jwt_token(token: str) -> dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Malformed authentication token.")
 
     h_b64, p_b64, sig_b64 = parts
+
+    # Explicitly validate JWT header to prevent alg=none / algorithm confusion attacks
+    try:
+        header = json.loads(_b64url_decode(h_b64).decode("utf-8"))
+        if header.get("alg") != "HS256" or header.get("typ") != "JWT":
+            raise ValueError("Unsupported JWT algorithm")
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token header.") from exc
+
     signing_input = f"{h_b64}.{p_b64}".encode("ascii")
     expected_sig = hmac.new(_get_jwt_secret(), signing_input, hashlib.sha256).digest()
 

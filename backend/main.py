@@ -43,7 +43,7 @@ from services.market_data import (
     get_company_signals,
     get_live_quote,
 )
-from services.news_signal import get_company_news_signal
+from services.news_signal import get_company_news_signal, warmup_finbert_background
 from services.rag_engine import get_ingestion_status, ingest_company_filing, query_filing
 from services.watchlist_alerts import (
     TestAlertRequest,
@@ -55,6 +55,7 @@ from services.watchlist_alerts import (
 )
 from services.security_middleware import (
     SecurityAndRateLimitMiddleware,
+    get_client_ip,
     validate_ticker_symbol,
 )
 
@@ -65,6 +66,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_cache_db()
+    warmup_finbert_background()
     yield
 
 
@@ -173,7 +175,7 @@ def health_check() -> Dict[str, Any]:
 
 @app.post("/api/admin/unlock", tags=["Admin"])
 def api_admin_unlock(body: AdminUnlockRequest, request: Request) -> Dict[str, Any]:
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     return unlock_admin_session(body.passcode, client_ip=client_ip)
 
 

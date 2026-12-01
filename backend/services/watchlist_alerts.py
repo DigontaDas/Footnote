@@ -12,6 +12,7 @@ Module 2 (Backend Control Plane): Zero-Login Watchlist & Alert Service (`service
 from __future__ import annotations
 
 import datetime
+import html as html_lib
 import json
 import os
 import smtplib
@@ -264,18 +265,23 @@ def send_alert_email(
     if not to_email:
         return False, "no_alert_email_set"
 
-    deep_link = f"{web_app_url.rstrip('/')}/?ticker={ticker}"
+    safe_base = web_app_url.strip() if web_app_url.strip().startswith(("http://", "https://")) else "http://localhost:5173"
+    deep_link = f"{safe_base.rstrip('/')}/?ticker={html_lib.escape(ticker, quote=True)}"
+    safe_ticker = html_lib.escape(ticker)
+    safe_reason = html_lib.escape(trigger_reason)
+    safe_headline = html_lib.escape(top_headline)
+    safe_bias = html_lib.escape(signal_bias)
     subject = f"Footnote Alert: {ticker} {change_pct:+.2f}% (${price:,.2f})"
     html_body = f"""
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; background: #0B0C0E; color: #F3F4F6; border: 1px solid #222631; border-radius: 8px; padding: 24px;">
       <div style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #D4AF37;">Footnote Watchlist Alert</div>
-      <h2 style="margin: 8px 0 4px; font-size: 22px; color: #FFFFFF;">{ticker} · ${price:,.2f} ({change_pct:+.2f}%)</h2>
-      <p style="margin: 0 0 16px; font-size: 13px; color: #8B92A5;">Trigger: {trigger_reason}</p>
+      <h2 style="margin: 8px 0 4px; font-size: 22px; color: #FFFFFF;">{safe_ticker} · ${price:,.2f} ({change_pct:+.2f}%)</h2>
+      <p style="margin: 0 0 16px; font-size: 13px; color: #8B92A5;">Trigger: {safe_reason}</p>
       <div style="background: #12141A; border-left: 3px solid #D4AF37; padding: 12px 14px; border-radius: 4px; margin-bottom: 18px;">
-        <div style="font-size: 11px; color: #D4AF37; text-transform: uppercase; margin-bottom: 4px;">24h FinBERT News Driver ({signal_bias})</div>
-        <div style="font-size: 13.5px; color: #F3F4F6; line-height: 1.45;">{top_headline}</div>
+        <div style="font-size: 11px; color: #D4AF37; text-transform: uppercase; margin-bottom: 4px;">24h FinBERT News Driver ({safe_bias})</div>
+        <div style="font-size: 13.5px; color: #F3F4F6; line-height: 1.45;">{safe_headline}</div>
       </div>
-      <a href="{deep_link}" style="display: inline-block; background: #F3F4F6; color: #0A0B0E; text-decoration: none; font-weight: 600; font-size: 13px; padding: 9px 16px; border-radius: 6px;">Open {ticker} in Footnote →</a>
+      <a href="{deep_link}" style="display: inline-block; background: #F3F4F6; color: #0A0B0E; text-decoration: none; font-weight: 600; font-size: 13px; padding: 9px 16px; border-radius: 6px;">Open {safe_ticker} in Footnote →</a>
     </div>
     """
 

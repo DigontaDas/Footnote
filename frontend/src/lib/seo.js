@@ -10,6 +10,7 @@ const TAB_TITLES = {
   copilot: 'AI Form 10-K Filing Copilot & Verbatim Citations',
   compare: 'Peer Valuation & 10-K Risk Factor Comparison',
   dcf: 'Deterministic 5-Year DCF Valuation & WACC Heatmap',
+  signals: 'Analyst Price Targets, EPS Surprises & SEC Filings',
   admin: 'Admin Control Center & Engine Telemetry',
 };
 
@@ -27,8 +28,8 @@ export function syncSeoAndUrl({ activeTicker, overview, activeTab }) {
   const origin = window.location.origin;
 
   if (!activeTicker) {
-    const defaultTitle =
-      'Footnote — AI Equity Research, SEC 10-K Copilot & DCF Valuation Terminal';
+    const isAdminRoute = activeTab === 'admin';
+    const defaultTitle = isAdminRoute ? 'Admin Console | Footnote' : 'Footnote';
     const defaultDesc =
       'Interrogate official SEC Form 10-K filings with verbatim paragraph citations, benchmark public US equities side-by-side, and run deterministic 5-year DCF valuations with zero login friction.';
 
@@ -42,7 +43,11 @@ export function syncSeoAndUrl({ activeTicker, overview, activeTab }) {
     const canonical = document.getElementById('canonical-link');
     if (canonical) canonical.setAttribute('href', `${origin}/`);
 
-    if (window.location.search) {
+    if (isAdminRoute) {
+      if (window.location.search !== '?tab=admin') {
+        window.history.replaceState({}, '', '/?tab=admin');
+      }
+    } else if (window.location.search) {
       window.history.replaceState({}, '', '/');
     }
     return;
@@ -106,7 +111,7 @@ export function readInitialUrlState() {
     const params = new URLSearchParams(window.location.search);
     const ticker = params.get('ticker')?.trim().toUpperCase() || null;
     const tab = params.get('tab')?.trim().toLowerCase() || 'overview';
-    const validTab = ['overview', 'copilot', 'compare', 'dcf', 'admin'].includes(tab)
+    const validTab = ['overview', 'copilot', 'compare', 'dcf', 'signals', 'admin'].includes(tab)
       ? tab
       : 'overview';
     return { ticker, tab: validTab };

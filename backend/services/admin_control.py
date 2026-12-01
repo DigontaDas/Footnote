@@ -235,5 +235,4 @@ def get_admin_dashboard_snapshot(effective_llm_cfg: Dict[str, Any]) -> Dict[str,
         },
         "cache_namespaces": get_cache_namespace_summary(),
         "chroma_inventory": get_chroma_inventory(),
-        "users": list_registered_users(),
     }

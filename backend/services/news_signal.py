@@ -38,7 +38,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import yfinance as yf
 from dotenv import load_dotenv
 
-from .cache_store import get_cached, init_cache_db, set_cached
+from .cache_store import get_cached, get_sqlite_conn, init_cache_db, set_cached
 from .concurrency import SINGLEFLIGHT
 from .market_data import TickerNotFoundError, get_live_quote
 from .security_middleware import validate_ticker_symbol
@@ -84,7 +84,7 @@ def _ensure_ledger_table() -> str:
     with _LEDGER_INIT_LOCK:
         if _LEDGER_READY:
             return db_path
-        with sqlite3.connect(db_path, timeout=15.0) as conn:
+        with get_sqlite_conn() as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS signal_history (
@@ -106,6 +106,9 @@ def _ensure_ledger_table() -> str:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_signal_history_ticker ON signal_history(ticker, created_at DESC);"
             )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_signal_pending ON signal_history(ticker, created_at) WHERE resolved_at IS NULL;"
+            )
             conn.commit()
         _LEDGER_READY = True
     return db_path
@@ -115,11 +118,11 @@ def _resolve_matured_signals(current_ticker: str, current_price: float) -> None:
     """Resolve any open `signal_history` rows >= 24 hours old."""
     if current_price <= 0:
         return
-    db_path = _ensure_ledger_table()
+    _ensure_ledger_table()
     now = time.time()
     cutoff_24h = now - 86_400.0
 
-    with sqlite3.connect(db_path, timeout=15.0) as conn:
+    with get_sqlite_conn() as conn:
         pending = conn.execute(
             """
             SELECT id, predicted_bias, price_at_signal
@@ -159,13 +162,13 @@ def _record_and_summarize_ledger(
     net_sentiment: float,
     current_price: float,
 ) -> Dict[str, Any]:
-    db_path = _ensure_ledger_table()
+    _ensure_ledger_table()
     now = time.time()
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     _resolve_matured_signals(ticker, current_price)
 
-    with sqlite3.connect(db_path, timeout=15.0) as conn:
+    with get_sqlite_conn() as conn:
         # Log at most one snapshot per ticker every 6 hours to keep ledger clean
         recent_row = conn.execute(
             "SELECT created_at FROM signal_history WHERE ticker = ? ORDER BY created_at DESC LIMIT 1",
@@ -181,6 +184,8 @@ def _record_and_summarize_ledger(
                 """,
                 (ticker, now, now_iso, bias, int(confidence), round(net_sentiment, 4), round(current_price, 2)),
             )
+            # Prune ledger entries older than 365 days to bound table growth
+            conn.execute("DELETE FROM signal_history WHERE created_at < ?", (now - 365 * 86_400.0,))
             conn.commit()
 
         # Global + ticker accuracy stats
@@ -275,16 +280,28 @@ def _load_finbert_sync():
             _FINBERT_LOADING = False
 
 
-def _get_finbert(wait_timeout: float = 12.0):
+def warmup_finbert_background() -> None:
+    """Pre-load `ProsusAI/finbert` on a background daemon thread at FastAPI startup."""
+    if _FINBERT_PIPELINE is not None or _FINBERT_LOADING or _FINBERT_LOAD_FAILED:
+        return
+    threading.Thread(target=_load_finbert_sync, name="finbert-warmup", daemon=True).start()
+
+
+def _get_finbert(wait_timeout: float = 15.0):
     """Load ProsusAI/finbert without blocking HTTP requests indefinitely on first HF download."""
     if _FINBERT_PIPELINE is not None:
         return _FINBERT_PIPELINE
     if _FINBERT_LOAD_FAILED:
         return None
     if not _FINBERT_LOADING:
-        t = threading.Thread(target=_load_finbert_sync, daemon=True)
+        t = threading.Thread(target=_load_finbert_sync, name="finbert-loader", daemon=True)
         t.start()
         t.join(timeout=wait_timeout)
+    else:
+        # Background warmup already running: wait briefly so first request gets FinBERT instead of lexicon fallback
+        deadline = time.time() + wait_timeout
+        while _FINBERT_LOADING and _FINBERT_PIPELINE is None and time.time() < deadline:
+            time.sleep(0.05)
     return _FINBERT_PIPELINE
 
 
