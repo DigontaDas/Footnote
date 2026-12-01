@@ -247,8 +247,21 @@ def _record_and_summarize_ledger(
 # ---------------------------------------------------------------------------
 
 
+def _is_low_memory_cloud() -> bool:
+    """Skip loading 440 MB PyTorch FinBERT weights on 512 MB Render Free containers so AI RAG never OOMs."""
+    if os.getenv("ENABLE_CLOUD_FINBERT", "").strip().lower() in {"1", "true", "yes"}:
+        return False
+    return (
+        os.getenv("RENDER", "").strip().lower() == "true"
+        or os.getenv("LOW_MEMORY_MODE", "").strip().lower() in {"1", "true", "yes"}
+    )
+
+
 def _load_finbert_sync():
     global _FINBERT_PIPELINE, _FINBERT_LOADING, _FINBERT_LOAD_FAILED
+    if _is_low_memory_cloud():
+        _FINBERT_LOAD_FAILED = True
+        return None
     if _FINBERT_PIPELINE is not None:
         return _FINBERT_PIPELINE
     if _FINBERT_LOAD_FAILED:

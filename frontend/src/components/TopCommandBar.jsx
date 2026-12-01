@@ -331,7 +331,7 @@ export default function TopCommandBar({
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="font-mono-num text-[12px] font-semibold w-12 shrink-0"
+                        className="font-mono-num text-[11.5px] font-semibold px-1.5 py-0.5 rounded fn-inset shrink-0 whitespace-nowrap"
                         style={{ color: 'var(--accent)' }}
                       >
                         {item.ticker}

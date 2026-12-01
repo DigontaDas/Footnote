@@ -31,6 +31,7 @@ echo [2/2] Compiling lightweight FootnoteWatcher.exe (this takes ~25 seconds)...
   --onefile ^
   --noconsole ^
   --name "FootnoteWatcher" ^
+  --icon "%~dp0footnote.ico" ^
   --paths "%~dp0..\backend" ^
   --hidden-import "plyer.platforms.win.notification" ^
   --hidden-import "pystray._win32" ^

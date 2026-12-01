@@ -20,11 +20,17 @@ import urllib.parse
 import uuid
 from typing import Deque, Dict, Tuple
 
-from fastapi import Request, Response
-from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
-
-from .auth import decode_jwt_token
+try:
+    from fastapi import Request, Response
+    from fastapi.responses import JSONResponse
+    from starlette.middleware.base import BaseHTTPMiddleware
+    from .auth import decode_jwt_token
+except ImportError:  # Lightweight standalone desktop watcher executable
+    Request = object  # type: ignore[assignment,misc]
+    Response = object  # type: ignore[assignment,misc]
+    JSONResponse = None  # type: ignore[assignment,misc]
+    BaseHTTPMiddleware = object  # type: ignore[assignment,misc]
+    decode_jwt_token = None  # type: ignore[assignment,misc]
 
 MAX_REQUEST_BODY_BYTES = int(os.getenv("MAX_REQUEST_BODY_BYTES", "65536"))  # 64 KB cap
 

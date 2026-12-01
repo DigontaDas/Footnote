@@ -266,9 +266,9 @@ export default function LandingHero({
                         onMouseDown={() => handlePickTicker(item.ticker)}
                         className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <span
-                            className="font-mono-num text-[12.5px] font-semibold w-14 shrink-0"
+                            className="font-mono-num text-[12px] font-semibold px-2 py-0.5 rounded fn-inset shrink-0 whitespace-nowrap"
                             style={{ color: 'var(--accent)' }}
                           >
                             {item.ticker}
@@ -277,9 +277,15 @@ export default function LandingHero({
                             {item.name}
                           </span>
                         </div>
-                        <div className="flex items-center gap-3 font-mono-num text-[12px] shrink-0 ml-2">
+                        <div className="flex items-center gap-3 font-mono-num text-[12px] shrink-0 ml-3">
                           <span className="text-[var(--text-muted)] hidden sm:inline">{item.sector}</span>
-                          {q && <span className="text-[var(--text-primary)]">{formatPrice(q.price)}</span>}
+                          {q && (
+                            <span className="text-[var(--text-primary)]">
+                              {item.ticker.endsWith('.BD')
+                                ? `৳${Number(q.price).toFixed(2)}`
+                                : formatPrice(q.price)}
+                            </span>
+                          )}
                         </div>
                       </button>
                     );
