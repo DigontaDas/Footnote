@@ -15,6 +15,7 @@ import LandingHero from './components/LandingHero';
 import Footer3D from './components/Footer3D';
 import UserGuideModal from './components/UserGuideModal';
 import WatchlistAlertsDrawer from './components/WatchlistAlertsDrawer';
+import FloatingNewsRipple from './components/FloatingNewsRipple';
 
 const OverviewTab = lazy(() => import('./components/OverviewTab'));
 const FilingCopilotTab = lazy(() => import('./components/FilingCopilotTab'));
@@ -249,57 +250,61 @@ export default function App() {
       )}
 
       {showLanding ? (
-        <LandingHero
-          onSelectTicker={handleSelectTicker}
-          loadingTicker={loadingOverview ? '...' : null}
-          errorMsg={landingError}
-          onOpenGuide={() => setGuideModalOpen(true)}
-          watchlist={watchlist}
-          onToggleWatchlist={toggleWatchlist}
-        />
+        <div key="landing" className="fn-section-enter">
+          <LandingHero
+            onSelectTicker={handleSelectTicker}
+            loadingTicker={loadingOverview ? '...' : null}
+            errorMsg={landingError}
+            onOpenGuide={() => setGuideModalOpen(true)}
+            watchlist={watchlist}
+            onToggleWatchlist={toggleWatchlist}
+          />
+        </div>
       ) : (
         <Suspense fallback={<TabLoadingFallback />}>
-          {activeTab === 'admin' && (
-            <AdminTab
-              authUser={adminUser}
-              onAuthChange={setAdminUser}
-              onSelectTicker={(sym) => {
-                setActiveTab('overview');
-                handleSelectTicker(sym);
-              }}
-            />
-          )}
+          <div key={`${activeTicker || 'root'}-${activeTab}`} className="fn-section-enter">
+            {activeTab === 'admin' && (
+              <AdminTab
+                authUser={adminUser}
+                onAuthChange={setAdminUser}
+                onSelectTicker={(sym) => {
+                  setActiveTab('overview');
+                  handleSelectTicker(sym);
+                }}
+              />
+            )}
 
-          {activeTicker && activeTab === 'overview' && (
-            <OverviewTab
-              overview={overview}
-              loading={loadingOverview}
-              ingestState={ingestState}
-              onNavigateTab={setActiveTab}
-              theme={theme}
-              isWatched={isWatched(activeTicker)}
-              onToggleWatchlist={() => toggleWatchlist(activeTicker)}
-            />
-          )}
+            {activeTicker && activeTab === 'overview' && (
+              <OverviewTab
+                overview={overview}
+                loading={loadingOverview}
+                ingestState={ingestState}
+                onNavigateTab={setActiveTab}
+                theme={theme}
+                isWatched={isWatched(activeTicker)}
+                onToggleWatchlist={() => toggleWatchlist(activeTicker)}
+              />
+            )}
 
-          {activeTicker && activeTab === 'copilot' && (
-            <FilingCopilotTab
-              ticker={activeTicker}
-              overview={overview}
-              ingestState={ingestState}
-              onEnsureIngested={triggerBackgroundIngest}
-            />
-          )}
+            {activeTicker && activeTab === 'copilot' && (
+              <FilingCopilotTab
+                ticker={activeTicker}
+                overview={overview}
+                ingestState={ingestState}
+                onEnsureIngested={triggerBackgroundIngest}
+              />
+            )}
 
-          {activeTicker && activeTab === 'compare' && (
-            <PeerCompareTab activeTicker={activeTicker} />
-          )}
+            {activeTicker && activeTab === 'compare' && (
+              <PeerCompareTab activeTicker={activeTicker} />
+            )}
 
-          {activeTicker && activeTab === 'dcf' && <DcfLabTab overview={overview} />}
+            {activeTicker && activeTab === 'dcf' && <DcfLabTab overview={overview} />}
 
-          {activeTicker && activeTab === 'signals' && (
-            <SignalsTab ticker={activeTicker} theme={theme} />
-          )}
+            {activeTicker && activeTab === 'signals' && (
+              <SignalsTab ticker={activeTicker} theme={theme} />
+            )}
+          </div>
         </Suspense>
       )}
 
@@ -324,6 +329,8 @@ export default function App() {
         activeTicker={activeTicker}
         onSelectTicker={handleSelectTicker}
       />
+
+      <FloatingNewsRipple onSelectTicker={handleSelectTicker} />
     </div>
   );
 }

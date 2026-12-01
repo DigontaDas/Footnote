@@ -4,7 +4,7 @@ title Footnote Launcher
 cd /d "%~dp0"
 
 echo ============================================================================
-echo   FOOTNOTE — Local PC Launcher (Backend + Web App + System Tray Watcher)
+echo   FOOTNOTE — Local PC Launcher (Backend + Web App + Desktop Companion)
 echo ============================================================================
 
 if not exist ".env" (
@@ -22,13 +22,17 @@ if not exist "backend\.venv\Scripts\python.exe" (
 )
 
 echo [1/3] Starting FastAPI Backend on http://127.0.0.1:8000 ...
-start "Footnote Backend (Port 8000)" /min cmd /c "cd /d "%~dp0backend" && "%~dp0backend\.venv\Scripts\uvicorn.exe" main:app --host 127.0.0.1 --port 8000"
+start "Footnote Backend (Port 8000)" /min /d "%~dp0backend" "%~dp0backend\.venv\Scripts\uvicorn.exe" main:app --host 127.0.0.1 --port 8000
 
 echo [2/3] Starting React Vite Frontend on http://localhost:5173 ...
-start "Footnote Web App (Port 5173)" /min cmd /c "cd /d "%~dp0frontend" && npm run dev -- --host --port 5173"
+start "Footnote Web App (Port 5173)" /min /d "%~dp0frontend" cmd /c npm run dev -- --host --port 5173
 
-echo [3/3] Starting Background System-Tray Watcher ...
-start "" "%~dp0backend\.venv\Scripts\pythonw.exe" "%~dp0desktop_agent\tray_watcher.py"
+echo [3/3] Starting Footnote Desktop Companion Window + System Tray ...
+if exist "%~dp0desktop_agent\dist\FootnoteWatcher.exe" (
+    start "Footnote Desktop Watcher" /d "%~dp0desktop_agent" "%~dp0desktop_agent\dist\FootnoteWatcher.exe"
+) else (
+    start "Footnote Desktop Watcher" /d "%~dp0desktop_agent" "%~dp0backend\.venv\Scripts\pythonw.exe" "%~dp0desktop_agent\tray_watcher.py"
+)
 
 timeout /t 3 /nobreak >nul
 echo Opening http://localhost:5173 in your browser...
@@ -36,9 +40,9 @@ start "" "http://localhost:5173"
 
 echo.
 echo Footnote is running!
-echo   - Web App:     http://localhost:5173
-echo   - API Docs:    http://127.0.0.1:8000/docs
-echo   - Tray Agent:  Look for the gold [1] icon in your Windows system tray
-echo   - Admin Panel: Press Ctrl+Shift+A inside the web app
+echo   - Web App:         http://localhost:5173
+echo   - API Docs:        http://127.0.0.1:8000/docs
+echo   - Desktop Window:  Footnote Watchlist Companion (minimize to tray anytime)
+echo   - Admin Panel:     Press Ctrl+Shift+A inside the web app
 echo.
 pause

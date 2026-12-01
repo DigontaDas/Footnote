@@ -64,7 +64,8 @@ export default function ParticleField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const isMobile = width < 768;
-      const count = isMobile ? 32 : Math.min(72, Math.floor((width * height) / 18500));
+      // Keep mobile ultra-light (14 glyphs) while desktop stays rich & crisp
+      const count = isMobile ? 14 : Math.min(56, Math.floor((width * height) / 22000));
 
       particles = Array.from({ length: count }, (_, idx) => {
         const fontSize = idx % 6 === 0 ? 19 : 12 + (idx % 5) * 1.6;
@@ -134,10 +135,16 @@ export default function ParticleField() {
     window.addEventListener('click', onBurst, { passive: true });
 
     const scatterRadius = 140;
+    let lastFrameTs = 0;
 
-    const renderFrame = () => {
+    const renderFrame = (ts) => {
       animId = requestAnimationFrame(renderFrame);
       if (document.visibilityState === 'hidden') return;
+
+      // Throttle to ~30fps on mobile to save battery & keep scrolling silky smooth
+      const minDelta = width < 768 ? 32 : 16;
+      if (ts - lastFrameTs < minDelta) return;
+      lastFrameTs = ts;
 
       const palette = getPalette();
       ctx.clearRect(0, 0, width, height);

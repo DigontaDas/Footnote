@@ -4,27 +4,61 @@ title Build FootnoteWatcher.exe
 cd /d "%~dp0"
 
 echo ============================================================================
-echo   Building Standalone Windows Executable: dist\FootnoteWatcher.exe
+echo   Building Standalone Windows App: dist\FootnoteWatcher.exe
 echo ============================================================================
 
-set PY="..\backend\.venv\Scripts\python.exe"
-set PIP="..\backend\.venv\Scripts\pip.exe"
+set "PY=%~dp0..\backend\.venv\Scripts\python.exe"
+set "PIP=%~dp0..\backend\.venv\Scripts\pip.exe"
 
-%PIP% install --quiet pyinstaller pystray Pillow plyer APScheduler requests python-dotenv
+if not exist "%PY%" (
+    echo [ERROR] Python venv not found at %PY%
+    pause
+    exit /b 1
+)
 
-%PY% -m PyInstaller ^
+echo [1/2] Ensuring PyInstaller and desktop dependencies are installed...
+"%PIP%" install --quiet pyinstaller pystray Pillow plyer winotify APScheduler requests python-dotenv
+if errorlevel 1 (
+    echo [ERROR] pip install failed. Check your internet connection.
+    pause
+    exit /b 1
+)
+
+echo [2/2] Compiling lightweight FootnoteWatcher.exe (this takes ~25 seconds)...
+"%PY%" -m PyInstaller ^
   --noconfirm ^
   --clean ^
   --onefile ^
   --noconsole ^
   --name "FootnoteWatcher" ^
-  --paths "..\backend" ^
+  --paths "%~dp0..\backend" ^
   --hidden-import "plyer.platforms.win.notification" ^
   --hidden-import "pystray._win32" ^
-  tray_watcher.py
+  --hidden-import "winotify" ^
+  --exclude-module "torch" ^
+  --exclude-module "transformers" ^
+  --exclude-module "chromadb" ^
+  --exclude-module "onnxruntime" ^
+  --exclude-module "scipy" ^
+  --exclude-module "matplotlib" ^
+  --exclude-module "playwright" ^
+  --exclude-module "edgar" ^
+  --exclude-module "fastapi" ^
+  --exclude-module "uvicorn" ^
+  --exclude-module "sympy" ^
+  --exclude-module "tokenizers" ^
+  "%~dp0tray_watcher.py"
+
+if errorlevel 1 (
+    echo [ERROR] PyInstaller build failed!
+    pause
+    exit /b 1
+)
 
 echo.
-echo Build complete! Standalone executable created at:
+echo ============================================================================
+echo   SUCCESS! Standalone Desktop App created at:
 echo   %~dp0dist\FootnoteWatcher.exe
-echo Upload dist\FootnoteWatcher.exe to GitHub Releases to distribute to users.
+echo ============================================================================
+echo You can copy FootnoteWatcher.exe to your Desktop or upload it to GitHub Releases.
 pause
