@@ -15,7 +15,12 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 import yfinance as yf
 from dotenv import load_dotenv
-from edgar import Company, set_identity
+try:
+    from edgar import Company, set_identity
+except ImportError:  # Lightweight desktop watcher executable doesn't bundle edgartools
+    Company = None  # type: ignore[assignment]
+    def set_identity(_identity: str) -> None:  # type: ignore[misc]
+        pass
 
 from .cache_store import get_cached, set_cached
 from .concurrency import SINGLEFLIGHT, UPSTREAM_GOVERNOR
