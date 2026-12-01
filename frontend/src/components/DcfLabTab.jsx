@@ -329,16 +329,17 @@ export default function DcfLabTab({ overview }) {
                   </h2>
                   <span className="font-mono-num text-[11.5px] text-[var(--text-muted)]">
                     USD Billions · Discounted at {(params.wacc * 100).toFixed(2)}% WACC
+                    <span className="sm:hidden ml-2" style={{ color: 'var(--accent)' }}>· Swipe →</span>
                   </span>
                 </div>
 
-                <div className="w-full overflow-x-auto fn-surface">
-                  <table className="w-full border-collapse text-left min-w-[560px]">
+                <div className="w-full overflow-x-auto touch-pan-x fn-surface">
+                  <table className="w-full border-collapse text-left min-w-[410px]">
                     <thead>
                       <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65">
                         <th
                           scope="col"
-                          className="sticky-col py-2.5 px-4 text-[11.5px] font-medium uppercase tracking-wider text-[var(--text-muted)]"
+                          className="sticky-col py-2 px-2.5 sm:py-2.5 sm:px-4 text-[10.5px] sm:text-[11.5px] font-medium uppercase tracking-wider text-[var(--text-muted)]"
                           style={{ backgroundColor: 'var(--bg-subtle)' }}
                         >
                           Line Item ($B)
@@ -347,45 +348,45 @@ export default function DcfLabTab({ overview }) {
                           <th
                             key={p.year}
                             scope="col"
-                            className="py-2.5 px-3.5 text-right font-mono-num text-[11.5px] font-medium text-[var(--text-muted)]"
+                            className="py-2 px-2 sm:py-2.5 sm:px-3.5 text-right font-mono-num text-[10.5px] sm:text-[11.5px] font-medium text-[var(--text-muted)]"
                           >
                             Yr {p.year}
                           </th>
                         ))}
                         <th
                           scope="col"
-                          className="py-2.5 px-4 text-right font-mono-num text-[11.5px] font-semibold text-[var(--text-primary)]"
+                          className="py-2 px-2.5 sm:py-2.5 sm:px-4 text-right font-mono-num text-[10.5px] sm:text-[11.5px] font-semibold text-[var(--text-primary)]"
                         >
-                          Terminal
+                          Term
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
                       <tr className="hover:bg-[var(--bg-subtle)]/50">
-                        <td className="sticky-col py-2.5 px-4 text-[13px] font-medium text-[var(--text-primary)]">
+                        <td className="sticky-col py-2 px-2.5 sm:py-2.5 sm:px-4 text-[11.5px] sm:text-[13px] font-medium text-[var(--text-primary)]">
                           Projected Revenue
                         </td>
                         {result.projections.map((p) => (
                           <td
                             key={p.year}
-                            className="py-2.5 px-3.5 text-right font-mono-num text-[12.5px] text-[var(--text-primary)]"
+                            className="py-2 px-2 sm:py-2.5 sm:px-3.5 text-right font-mono-num text-[11.5px] sm:text-[12.5px] text-[var(--text-primary)]"
                           >
                             {formatBillions(p.revenue)}
                           </td>
                         ))}
-                        <td className="py-2.5 px-4 text-right font-mono-num text-[12.5px] text-[var(--text-muted)]">
-                          , 
+                        <td className="py-2 px-2.5 sm:py-2.5 sm:px-4 text-right font-mono-num text-[11.5px] sm:text-[12.5px] text-[var(--text-muted)]">
+                          -
                         </td>
                       </tr>
 
                       <tr className="hover:bg-[var(--bg-subtle)]/50">
-                        <td className="sticky-col py-2.5 px-4 text-[13px] text-[var(--text-secondary)]">
-                          Operating Income (EBIT)
+                        <td className="sticky-col py-2 px-2.5 sm:py-2.5 sm:px-4 text-[11.5px] sm:text-[13px] text-[var(--text-secondary)]">
+                          Operating Income
                         </td>
                         {result.projections.map((p) => (
                           <td
                             key={p.year}
-                            className="py-2.5 px-3.5 text-right font-mono-num text-[12.5px] text-[var(--text-secondary)]"
+                            className="py-2 px-2 sm:py-2.5 sm:px-3.5 text-right font-mono-num text-[11.5px] sm:text-[12.5px] text-[var(--text-secondary)]"
                           >
                             {formatBillions(p.ebit)}
                           </td>
@@ -477,13 +478,14 @@ export default function DcfLabTab({ overview }) {
                   </div>
                 </div>
 
-                <div className="w-full overflow-x-auto fn-surface">
-                  <table className="w-full border-collapse text-center min-w-[480px]">
+                <div className="w-full overflow-x-auto touch-pan-x fn-surface">
+                  <table className="w-full border-collapse text-center min-w-[380px]">
                     <thead>
                       <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65">
                         <th
                           scope="col"
-                          className="py-2.5 px-3.5 text-left font-mono-num text-[11.5px] font-medium text-[var(--text-muted)]"
+                          className="sticky-col py-2 px-2 sm:py-2.5 sm:px-3.5 text-left font-mono-num text-[10.5px] sm:text-[11.5px] font-medium text-[var(--text-muted)]"
+                          style={{ backgroundColor: 'var(--bg-subtle)' }}
                         >
                           WACC \ g
                         </th>
@@ -491,7 +493,7 @@ export default function DcfLabTab({ overview }) {
                           <th
                             key={gVal}
                             scope="col"
-                            className={`py-2.5 px-3.5 font-mono-num text-[12px] ${
+                            className={`py-2 px-2 sm:py-2.5 sm:px-3.5 font-mono-num text-[11px] sm:text-[12px] ${
                               cIdx === 2
                                 ? 'text-[var(--text-primary)] font-semibold'
                                 : 'text-[var(--text-muted)] font-medium'
@@ -502,7 +504,7 @@ export default function DcfLabTab({ overview }) {
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border-subtle)] font-mono-num text-[12.5px]">
+                    <tbody className="divide-y divide-[var(--border-subtle)] font-mono-num text-[11px] sm:text-[12.5px]">
                       {result.sensitivity_matrix.map((row, rIdx) => {
                         const wVal = result.sensitivity_wacc_axis[rIdx];
                         const isCenterRow = rIdx === 2;
@@ -510,7 +512,7 @@ export default function DcfLabTab({ overview }) {
                           <tr key={wVal}>
                             <th
                               scope="row"
-                              className={`py-2.5 px-3.5 text-left bg-[var(--bg-subtle)]/55 ${
+                              className={`sticky-col py-2 px-2 sm:py-2.5 sm:px-3.5 text-left bg-[var(--bg-subtle)]/55 ${
                                 isCenterRow
                                   ? 'text-[var(--text-primary)] font-semibold'
                                   : 'text-[var(--text-muted)] font-medium'

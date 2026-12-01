@@ -365,8 +365,8 @@ export default function LandingHero({
               </button>
             </div>
 
-            {/* Sector Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
+            {/* Sector Filter Pills (wraps cleanly on mobile with zero clipping) */}
+            <div className="flex flex-wrap items-center gap-1.5 pb-2.5">
               {SECTORS.map((sec) => {
                 const active = sector === sec;
                 return (
@@ -374,7 +374,7 @@ export default function LandingHero({
                     key={sec}
                     type="button"
                     onClick={() => setSector(sec)}
-                    className={`px-2.5 py-1 rounded text-[12px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`shrink-0 px-2.5 py-1 rounded text-[11.5px] sm:text-[12px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                       active
                         ? 'fn-btn-primary'
                         : 'fn-btn-secondary text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -387,13 +387,13 @@ export default function LandingHero({
             </div>
 
             <div className="fn-surface overflow-x-auto max-h-[540px] overflow-y-auto">
-              <table className="w-full border-collapse text-left min-w-[540px]">
+              <table className="w-full border-collapse text-left">
                 <thead className="sticky top-0 z-10" style={{ backgroundColor: 'var(--bg-surface)' }}>
-                  <tr className="border-b border-[var(--border-subtle)] text-[11.5px] text-[var(--text-muted)]">
-                    <th className="py-2.5 pl-3 pr-1 font-medium w-8" aria-label="Watchlist" />
-                    <th className="py-2.5 px-2 font-medium">Ticker</th>
-                    <th className="py-2.5 px-3 font-medium">Company</th>
-                    <th className="py-2.5 px-3 text-right font-medium hidden sm:table-cell">
+                  <tr className="border-b border-[var(--border-subtle)] text-[11px] sm:text-[11.5px] text-[var(--text-muted)]">
+                    <th className="py-2.5 pl-2 sm:pl-3 pr-1 font-medium w-7 sm:w-8" aria-label="Watchlist" />
+                    <th className="py-2.5 px-1.5 sm:px-2 font-medium">Symbol</th>
+                    <th className="py-2.5 px-2 sm:px-3 font-medium hidden xs:table-cell sm:table-cell">Company</th>
+                    <th className="py-2.5 px-3 text-right font-medium hidden md:table-cell">
                       <button
                         type="button"
                         onClick={() => toggleSort('mcap')}
@@ -465,13 +465,15 @@ export default function LandingHero({
                               />
                             </button>
                           </td>
-                          <td
-                            className="py-2.5 px-2 font-mono-num text-[13px] font-semibold"
-                            style={{ color: 'var(--accent)' }}
-                          >
-                            {row.ticker}
+                          <td className="py-2.5 px-1.5 sm:px-2">
+                            <div className="font-mono-num text-[12.5px] sm:text-[13px] font-semibold" style={{ color: 'var(--accent)' }}>
+                              {row.ticker}
+                            </div>
+                            <div className="sm:hidden text-[11px] text-[var(--text-secondary)] truncate max-w-[135px]">
+                              {row.name}
+                            </div>
                           </td>
-                          <td className="py-2.5 px-3">
+                          <td className="py-2.5 px-2 sm:px-3 hidden sm:table-cell">
                             <div className="text-[13.5px] font-medium text-[var(--text-primary)] flex items-center gap-1">
                               <span>{row.name}</span>
                               <ArrowUpRight
@@ -481,14 +483,18 @@ export default function LandingHero({
                             </div>
                             <div className="text-[11.5px] text-[var(--text-muted)]">{row.sector}</div>
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono-num text-[12.5px] text-[var(--text-secondary)] hidden sm:table-cell">
+                          <td className="py-2.5 px-3 text-right font-mono-num text-[12.5px] text-[var(--text-secondary)] hidden md:table-cell">
                             {q?.market_cap ? formatCompactCurrency(q.market_cap, 2) : '-'}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono-num text-[13px] text-[var(--text-primary)]">
-                            {q ? formatPrice(q.price) : '-'}
+                          <td className="py-2.5 px-2 sm:px-3 text-right font-mono-num text-[12.5px] sm:text-[13px] text-[var(--text-primary)] whitespace-nowrap">
+                            {q
+                              ? row.ticker.endsWith('.BD')
+                                ? `৳${Number(q.price).toFixed(2)}`
+                                : formatPrice(q.price)
+                              : '-'}
                           </td>
                           <td
-                            className="py-2.5 pl-3 pr-4 text-right font-mono-num text-[12.5px] font-medium"
+                            className="py-2.5 pl-1.5 sm:pl-3 pr-3 sm:pr-4 text-right font-mono-num text-[12px] sm:text-[12.5px] font-medium whitespace-nowrap"
                             style={{
                               color: q ? (isPos ? 'var(--pos)' : 'var(--neg)') : 'var(--text-muted)',
                             }}

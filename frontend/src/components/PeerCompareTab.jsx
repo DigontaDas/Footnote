@@ -38,6 +38,8 @@ export default function PeerCompareTab({ activeTicker }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadingRisks, setLoadingRisks] = useState(false);
+  const [riskNotice, setRiskNotice] = useState('');
+  const [retryTick, setRetryTick] = useState(0);
   const [error, setError] = useState('');
   const [selectedCitation, setSelectedCitation] = useState(null);
 
@@ -88,16 +90,26 @@ export default function PeerCompareTab({ activeTicker }) {
         return;
       }
 
-      // Stage 2: Deep 10-K Item 1A AI risk comparison (graceful on Free Cloud Tier · never wipes Stage 1 table!)
+      // Stage 2: Deep 10-K Item 1A AI risk comparison with 22s timeout so Free Cloud Tier never hangs
+      setRiskNotice('');
       try {
-        const fullRes = await fetchPeerComparison(tickerA, tickerB);
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('FREE_TIER_TIMEOUT')), 22000)
+        );
+        const fullRes = await Promise.race([fetchPeerComparison(tickerA, tickerB), timeoutPromise]);
         if (!cancelled) {
           setData(fullRes);
           setSelectedCitation(fullRes.citations?.[0] || null);
         }
       } catch (err) {
-        if (!cancelled && !fastLoaded) {
-          setError(err.message || 'Failed to run peer comparison.');
+        if (!cancelled) {
+          if (!fastLoaded) {
+            setError(err.message || 'Failed to run peer comparison.');
+          } else {
+            setRiskNotice(
+              'Free Cloud Tier timed out while indexing two Form 10-K filings simultaneously. Financial metrics above are live. Click Retry or upgrade to Pro AI Agent for instant deep comparison.'
+            );
+          }
         }
       } finally {
         if (!cancelled) {
@@ -110,7 +122,7 @@ export default function PeerCompareTab({ activeTicker }) {
     return () => {
       cancelled = true;
     };
-  }, [tickerA, tickerB]);
+  }, [tickerA, tickerB, retryTick]);
 
   const handleSwap = () => {
     setTickerA(tickerB);
@@ -454,6 +466,26 @@ export default function PeerCompareTab({ activeTicker }) {
                   Form 10-K Disclosures
                 </span>
               </div>
+
+              {riskNotice && !loadingRisks && (!data.company_a.risks?.length || !data.company_b.risks?.length) && (
+                <div className="fn-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="font-mono-num text-[11.5px] uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
+                      Free Cloud Tier Notice
+                    </div>
+                    <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                      {riskNotice}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRetryTick((t) => t + 1)}
+                    className="fn-btn-secondary px-4 py-2 text-[12.5px] whitespace-nowrap cursor-pointer shrink-0"
+                  >
+                    Retry AI Risk Diff
+                  </button>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
                 {loadingRisks && (!data.company_a.risks || !data.company_b.risks)

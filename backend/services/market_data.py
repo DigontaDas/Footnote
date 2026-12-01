@@ -1132,12 +1132,35 @@ def get_company_signals(ticker: str) -> Dict[str, Any]:
         except Exception:
             info = {}
 
-        if not info or (not info.get("regularMarketPrice") and not info.get("currentPrice") and not info.get("shortName")):
+        price = _clean_num(info.get("currentPrice") or info.get("regularMarketPrice") or info.get("previousClose"))
+
+        # Resilient fallback when Yahoo Finance rate-limits `.info` on shared cloud IPs (e.g. Render)
+        if price is None:
+            try:
+                fi = yf_t.fast_info
+                price = _clean_num(getattr(fi, "last_price", None) or getattr(fi, "previous_close", None))
+            except Exception:
+                price = None
+
+        if price is None:
+            cached_ov = get_cached("overview_v2", clean_ticker, allow_stale=True) or get_cached("live_quote_v1", clean_ticker, allow_stale=True)
+            if isinstance(cached_ov, dict) and cached_ov.get("price"):
+                price = _clean_num(cached_ov.get("price"))
+                if not info.get("shortName") and cached_ov.get("company_name"):
+                    info["shortName"] = cached_ov["company_name"]
+
+        if price is None:
+            try:
+                h_quick = yf_t.history(period="5d", interval="1d")
+                if h_quick is not None and not h_quick.empty and "Close" in h_quick.columns:
+                    price = _clean_num(h_quick["Close"].dropna().iloc[-1])
+            except Exception:
+                price = None
+
+        if price is None or price <= 0:
             raise TickerNotFoundError(
                 f"We couldn't find '{clean_ticker}'. Try searching by company name (e.g., NVIDIA, Grameenphone, Toyota, Reliance)."
             )
-
-        price = _clean_num(info.get("currentPrice") or info.get("regularMarketPrice") or info.get("previousClose")) or 0.0
 
         # 1. Analyst Price Targets & Consensus
         target_low = _clean_num(info.get("targetLowPrice"))
