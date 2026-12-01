@@ -23,7 +23,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Does the DCF model use AI?',
-    a: 'No. The valuation tab is plain Python arithmetic: a 5-year unlevered free cash flow projection discounted at WACC, a Gordon Growth terminal value (blocked when WACC ≤ g), and a 5×5 sensitivity table.',
+    a: 'No. The valuation tab is plain Python arithmetic: a 5-year unlevered free cash flow projection discounted at WACC, a Gordon Growth terminal value (blocked when WACC ≤ g) and a 5×5 sensitivity table.',
   },
   {
     q: 'Why does Compare load quickly?',
@@ -31,11 +31,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Do I need an account or login?',
-    a: 'No. Footnote is a completely open public equity research platform—no sign-in, no paywall, and no personal data collection. Your watchlist bookmarks are stored locally in your own browser.',
+    a: 'No. Footnote is a completely open public equity research platform, no sign-in, no paywall and no personal data collection. Your watchlist bookmarks are stored locally in your own browser.',
   },
   {
     q: 'Does it work on phones and tablets?',
-    a: 'Yes. Layouts adapt from 360px phones to wide desktop monitors, with a chat/source toggle on Filings, touch-sized sliders on Valuation, and horizontally scrolling tables with a pinned first column.',
+    a: 'Yes. Layouts adapt from 360px phones to wide desktop monitors, with a chat/source toggle on Filings, touch-sized sliders on Valuation and horizontally scrolling tables with a pinned first column.',
   },
 ];
 
@@ -177,7 +177,7 @@ export default function Footer3D({
               </div>
 
               <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-                Metrics, peer spreads, and filing citations trace back to SEC EDGAR XBRL data and
+                Metrics, peer spreads and filing citations trace back to SEC EDGAR XBRL data and
                 Form 10-K text. Valuations are deterministic.
               </p>
 

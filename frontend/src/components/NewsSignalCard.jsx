@@ -112,7 +112,7 @@ export default function NewsSignalCard({ ticker }) {
           <p className="mt-1 text-[12.5px] text-[var(--text-secondary)]">
             Time-decayed headline sentiment (<code className="font-mono-num">exp(-0.08·t)</code>),{' '}
             {signal.window} cadence ({signal.article_count_scored} articles via{' '}
-            {(signal.sources || []).join(' + ')}), and intraday momentum.
+            {(signal.sources || []).join(' + ')}) and intraday momentum.
           </p>
         </div>
 
@@ -296,7 +296,7 @@ export default function NewsSignalCard({ ticker }) {
         <div className="pt-3 border-t border-[var(--border-subtle)]">
           <div className="flex items-center justify-between mb-2">
             <span className="font-mono-num text-[11.5px] uppercase tracking-wider text-[var(--text-muted)]">
-              SQLite Signal Audit Ledger ({ticker}) — Resolved 24h After Each Signal
+              SQLite Signal Audit Ledger ({ticker}) · Resolved 24h After Each Signal
             </span>
           </div>
           <div className="overflow-x-auto fn-inset">
@@ -327,7 +327,7 @@ export default function NewsSignalCard({ ticker }) {
                     <td className="py-2 px-3 text-right text-[var(--text-secondary)]">
                       {row.price_after_24h != null
                         ? `${formatPrice(row.price_after_24h)} (${formatPercent(row.actual_return_pct, true, 2)})`
-                        : '—'}
+                        : '-'}
                     </td>
                     <td
                       className="py-2 px-3 text-right font-semibold"

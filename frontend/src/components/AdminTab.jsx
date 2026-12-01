@@ -110,7 +110,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
     try {
       const res = await purgeAdminCache(scope, target);
       notify(
-        `Cache cleared (${scope}${target ? `: ${target}` : ''}) — ${res.removed_l1} L1 & ${res.removed_l2} SQLite entries removed.`
+        `Cache cleared (${scope}${target ? `: ${target}` : ''}) · ${res.removed_l1} L1 & ${res.removed_l2} SQLite entries removed.`
       );
       setEvictTickerInput('');
       await loadDashboard();
@@ -172,7 +172,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
             </h1>
             <p className="mt-2 text-[13px] text-[var(--text-secondary)] leading-relaxed">
               Restricted operator console. Enter your configured operator passcode to manage model
-              routing, rate limits, caches, and ChromaDB indices.
+              routing, rate limits, caches and ChromaDB indices.
             </p>
 
             <form onSubmit={handleUnlock} className="mt-5 flex flex-col gap-3.5">
@@ -361,7 +361,7 @@ export default function AdminTab({ authUser, onAuthChange, onSelectTicker }) {
                 Model &amp; Rate-Limit Settings
               </h2>
               <p className="text-[12.5px] text-[var(--text-secondary)]">
-                Update provider, model name, and per-minute request quotas in memory.
+                Update provider, model name and per-minute request quotas in memory.
               </p>
             </div>
             <span

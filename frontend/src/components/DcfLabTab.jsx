@@ -8,7 +8,7 @@ import {
 import ScrollReveal from './ScrollReveal';
 
 function formatBillions(val) {
-  if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return '-';
   const numB = Number(val) / 1e9;
   const sign = numB < 0 ? '-' : '';
   return `${sign}$${Math.abs(numB).toFixed(1)}`;
@@ -374,7 +374,7 @@ export default function DcfLabTab({ overview }) {
                           </td>
                         ))}
                         <td className="py-2.5 px-4 text-right font-mono-num text-[12.5px] text-[var(--text-muted)]">
-                          —
+                          , 
                         </td>
                       </tr>
 
@@ -391,7 +391,7 @@ export default function DcfLabTab({ overview }) {
                           </td>
                         ))}
                         <td className="py-2.5 px-4 text-right font-mono-num text-[12.5px] text-[var(--text-muted)]">
-                          —
+                          , 
                         </td>
                       </tr>
 
@@ -525,7 +525,7 @@ export default function DcfLabTab({ overview }) {
                                     key={`${rIdx}-${cIdx}`}
                                     className="py-2.5 px-3.5 bg-[var(--bg-inset)] text-[var(--text-muted)]"
                                   >
-                                    —
+                                    , 
                                   </td>
                                 );
                               }

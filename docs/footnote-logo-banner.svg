@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" fill="none">
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#05070C"/>
+      <stop offset="55%" stop-color="#0A0F1A"/>
+      <stop offset="100%" stop-color="#05070C"/>
+    </linearGradient>
+    <radialGradient id="cyanAura" cx="50%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#05070C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="copperAura" cx="20%" cy="52%" r="36%">
+      <stop offset="0%" stop-color="#E2A354" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#05070C" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94A3B8" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="topFace" x1="120" y1="78" x2="248" y2="146" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0B57A"/>
+      <stop offset="100%" stop-color="#C66E35"/>
+    </linearGradient>
+    <linearGradient id="leftFace" x1="114" y1="122" x2="184" y2="242" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#262E3F"/>
+      <stop offset="100%" stop-color="#111622"/>
+    </linearGradient>
+    <linearGradient id="rightFace" x1="184" y1="122" x2="254" y2="242" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A2130"/>
+      <stop offset="100%" stop-color="#0C1018"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Space Canvas + Atmospheric Nebulas + Architectural Grid -->
+  <rect width="1200" height="320" rx="18" fill="url(#canvasBg)"/>
+  <rect width="1200" height="320" rx="18" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="18" fill="url(#cyanAura)"/>
+  <rect width="1200" height="320" rx="18" fill="url(#copperAura)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="17" stroke="#94A3B8" stroke-opacity="0.18" stroke-width="1.5"/>
+
+  <!-- Left: Unified Footnote 3D Isometric Cube [1] Emblem -->
+  <g transform="translate(88, 60)">
+    <rect x="0" y="0" width="200" height="200" rx="34" fill="#0D111A" stroke="#E2A354" stroke-opacity="0.45" stroke-width="2"/>
+    <polygon points="100,26 168,64 100,102 32,64" fill="url(#topFace)" stroke="#F6C892" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="32,64 100,102 100,174 32,136" fill="url(#leftFace)" stroke="#E2A354" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="168,64 100,102 100,174 168,136" fill="url(#rightFace)" stroke="#E2A354" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Crisp [1] Emblem -->
+    <path d="M72 88 H58 V146 H72 M128 88 H142 V146 H128" stroke="#F8FAFC" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M102 98 V138 M90 107 L102 98 M90 138 H114" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Right: Wordmark & Production Subtitle -->
+  <g transform="translate(332, 114)">
+    <text x="0" y="0" fill="#E2A354" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600" letter-spacing="4">OPEN PUBLIC EQUITY RESEARCH ENGINE</text>
+    <text x="0" y="64" fill="#F3F5F9" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="600" letter-spacing="-1">Footnote</text>
+    <text x="0" y="108" fill="#9CA6BA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21">SEC Form 10-K AI Citations · Global &amp; Bangladesh DSE Markets · DCF Lab · Desktop App</text>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 /**
  * Dynamic SEO & Schema.org JSON-LD Manager (`src/lib/seo.js`).
  * Synchronizes `<title>`, `<meta name="description">`, Open Graph / Twitter tags,
- * canonical URLs, shareable URL query state (`?ticker=NVDA&tab=overview`), and
+ * canonical URLs, shareable URL query state (`?ticker=NVDA&tab=overview`) and
  * Schema.org `WebApplication` / `Corporation` structured data.
  */
 
@@ -31,7 +31,7 @@ export function syncSeoAndUrl({ activeTicker, overview, activeTab }) {
     const isAdminRoute = activeTab === 'admin';
     const defaultTitle = isAdminRoute ? 'Admin Console | Footnote' : 'Footnote';
     const defaultDesc =
-      'Interrogate official SEC Form 10-K filings with verbatim paragraph citations, benchmark public US equities side-by-side, and run deterministic 5-year DCF valuations with zero login friction.';
+      'Interrogate official SEC Form 10-K filings with verbatim paragraph citations, benchmark public US equities side-by-side and run deterministic 5-year DCF valuations with zero login friction.';
 
     document.title = defaultTitle;
     setMetaTag('meta[name="description"]', 'name', 'description', defaultDesc);
@@ -57,8 +57,8 @@ export function syncSeoAndUrl({ activeTicker, overview, activeTab }) {
   const priceText = overview?.price ? ` ($${Number(overview.price).toFixed(2)})` : '';
   const tabLabel = TAB_TITLES[activeTab] || TAB_TITLES.overview;
 
-  const title = `${companyName} (${activeTicker})${priceText} — ${tabLabel} | Footnote`;
-  const desc = `Institutional equity research for ${companyName} (${activeTicker}): live market multiples, standardized SEC EDGAR XBRL statements, verbatim Form 10-K AI Q&A, peer spreads, and 5-year Gordon Growth DCF valuation.`;
+  const title = `${companyName} (${activeTicker})${priceText} · ${tabLabel} | Footnote`;
+  const desc = `Institutional equity research for ${companyName} (${activeTicker}): live market multiples, standardized SEC EDGAR XBRL statements, verbatim Form 10-K AI Q&A, peer spreads and 5-year Gordon Growth DCF valuation.`;
 
   document.title = title;
   setMetaTag('meta[name="description"]', 'name', 'description', desc);

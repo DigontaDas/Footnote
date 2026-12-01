@@ -235,7 +235,11 @@ body {
 .fn-surface-interactive:hover {
   transform: translateY(-2px);
   border-color: var(--accent-border);
-  box-shadow: var(--shadow-hover), inset 0 1px 0 0 var(--glass-highlight);
+  box-shadow:
+    0 0 28px -4px rgba(226, 163, 84, 0.28),
+    0 0 46px -10px rgba(56, 189, 248, 0.22),
+    var(--shadow-hover),
+    inset 0 1px 0 0 var(--glass-highlight);
 }
 
 .fn-surface-interactive:hover::after {
@@ -275,7 +279,11 @@ body {
 .fn-btn-primary:hover:not(:disabled) {
   background-color: var(--btn-primary-hover);
   transform: translateY(-1.5px);
-  box-shadow: 0 8px 20px -6px rgba(214, 138, 71, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 0 24px -2px rgba(226, 163, 84, 0.50),
+    0 0 40px -8px rgba(56, 189, 248, 0.34),
+    0 8px 20px -6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.40);
 }
 
 .fn-btn-primary:hover:not(:disabled)::after {
@@ -315,7 +323,11 @@ body {
 .fn-btn-secondary:hover:not(:disabled) {
   border-color: var(--accent-border);
   transform: translateY(-1.5px);
-  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--accent-soft);
+  box-shadow:
+    0 0 22px -4px rgba(226, 163, 84, 0.34),
+    0 0 34px -8px rgba(56, 189, 248, 0.24),
+    0 8px 20px -8px rgba(0, 0, 0, 0.55),
+    0 0 0 1px var(--accent-soft);
 }
 
 .fn-btn-secondary:hover:not(:disabled)::before {

@@ -14,7 +14,7 @@ import ScrollReveal from './ScrollReveal';
 const QUICK_PEERS = ['NVDA', 'AMD', 'AAPL', 'MSFT', 'GOOGL', 'META', 'TSLA', 'AMZN'];
 
 function formatMetricVal(value, formatType) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
   switch (formatType) {
     case 'currency_compact':
       return formatCompactCurrency(value, 2);
@@ -88,7 +88,7 @@ export default function PeerCompareTab({ activeTicker }) {
         return;
       }
 
-      // Stage 2: Deep 10-K Item 1A AI risk comparison (graceful on Free Cloud Tier — never wipes Stage 1 table!)
+      // Stage 2: Deep 10-K Item 1A AI risk comparison (graceful on Free Cloud Tier · never wipes Stage 1 table!)
       try {
         const fullRes = await fetchPeerComparison(tickerA, tickerB);
         if (!cancelled) {

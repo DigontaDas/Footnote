@@ -295,7 +295,7 @@ export async function reindexAdminChromaTicker(ticker) {
 /* Formatting Utilities */
 
 export function formatCompactCurrency(value, decimals = 2) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
   const num = Number(value);
   const sign = num < 0 ? '-' : '';
   const abs = Math.abs(num);
@@ -307,7 +307,7 @@ export function formatCompactCurrency(value, decimals = 2) {
 }
 
 export function formatPrice(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
   return `$${Number(value).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -315,14 +315,14 @@ export function formatPrice(value) {
 }
 
 export function formatPercent(value, showPlus = false, decimals = 2) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
   const num = Number(value);
   const prefix = showPlus && num > 0 ? '+' : '';
   return `${prefix}${num.toFixed(decimals)}%`;
 }
 
 export function formatMultiple(value, suffix = 'x') {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
   return `${Number(value).toFixed(2)}${suffix}`;
 }
 

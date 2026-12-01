@@ -152,7 +152,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
               {ingestState.loading
                 ? `Indexing ${ticker} Form 10-K (Item 1, Item 1A, Item 7)...`
                 : `${ticker} Form 10-K · ${filingYearLabel} · ${
-                    ingestState.chunkCount || '—'
+                    ingestState.chunkCount || '-'
                   } indexed paragraphs`}
             </p>
           </div>
@@ -170,7 +170,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
               </div>
               <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
                 SEC EDGAR Form 10-K filings apply to US-listed registrants (e.g., NVDA, AAPL, MSFT).
-                For {overview?.company_name || ticker}, explore live pricing, history charts, and
+                For {overview?.company_name || ticker}, explore live pricing, history charts and
                 technical indicators in the <strong>Overview</strong> and <strong>Signals</strong> tabs.
               </p>
             </div>
@@ -208,7 +208,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
               </h1>
               <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
                 Covers <strong className="text-[var(--text-primary)] font-medium">Item 1 (Business)</strong>,{' '}
-                <strong className="text-[var(--text-primary)] font-medium">Item 1A (Risk Factors)</strong>, and{' '}
+                <strong className="text-[var(--text-primary)] font-medium">Item 1A (Risk Factors)</strong> and{' '}
                 <strong className="text-[var(--text-primary)] font-medium">Item 7 (MD&amp;A)</strong>. Click any
                 inline footnote tag such as{' '}
                 <span className="fn-cite-pill cursor-default">Item 1A · ¶14</span> to read the
@@ -330,7 +330,7 @@ export default function FilingCopilotTab({ ticker, overview, ingestState, onEnsu
 
           <span className="font-mono-num text-[11.5px] text-[var(--text-secondary)]">
             {selectedCitation
-              ? `${selectedCitation.section || 'Form 10-K'} · ¶${selectedCitation.paragraph_num ?? '—'}`
+              ? `${selectedCitation.section || 'Form 10-K'} · ¶${selectedCitation.paragraph_num ?? '-'}`
               : 'No citation selected'}
           </span>
         </header>

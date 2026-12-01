@@ -44,7 +44,7 @@ export default function FloatingNewsRipple({ onSelectTicker }) {
         });
         setQuotes(list.slice(0, 8));
       } catch {
-        // Silent fail — never interrupt user experience
+        // Silent fail · never interrupt user experience
       }
     };
 

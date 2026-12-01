@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
+  Menu,
   Moon,
   Search,
   Sun,
+  X,
 } from 'lucide-react';
 import { formatPercent, formatPrice, prefetchTickerOverview, searchGlobalStocks } from '../lib/api';
 import { searchStockDirectory } from '../lib/stocks';
@@ -100,6 +102,7 @@ export default function TopCommandBar({
 }) {
   const [searchInput, setSearchInput] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [remoteResults, setRemoteResults] = useState([]);
   const [spotlight, setSpotlight] = useState({ x: 50, y: 50, tiltX: 0, tiltY: 0, active: false });
   const inputRef = useRef(null);
@@ -405,74 +408,95 @@ export default function TopCommandBar({
                 <Moon className="h-3.5 w-3.5" strokeWidth={1.6} style={{ color: 'var(--accent)' }} />
               )}
             </button>
+
+            {/* Mobile / Tablet Hamburger Button (< lg) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden fn-btn-secondary inline-flex items-center justify-center h-8 w-8 cursor-pointer"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4 text-[var(--text-primary)]" strokeWidth={1.8} />
+              ) : (
+                <Menu className="h-4 w-4 text-[var(--text-primary)]" strokeWidth={1.8} />
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Mobile Quote + Search (< md) */}
-        <div className="md:hidden pb-2.5 space-y-1.5">
-          {activeTicker && overview && (
-            <div className="sm:hidden flex items-center justify-between px-2.5 py-1 rounded fn-inset">
-              <div className="flex items-center gap-2 font-mono-num text-[12px]">
-                <span className="font-semibold" style={{ color: 'var(--accent)' }}>
-                  {overview.ticker}
-                </span>
-                <span className="text-[var(--text-primary)]">{formatPrice(overview.price)}</span>
-                <span style={{ color: isPositive ? 'var(--pos)' : 'var(--neg)' }}>
-                  {formatPercent(overview.price_change_pct, true, 2)}
+        {/* Sleek Collapsible Mobile Hamburger Menu (< lg) */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden pb-4 pt-2 border-t border-[var(--border-subtle)] space-y-3 fn-section-enter">
+            {activeTicker && overview && (
+              <div className="sm:hidden flex items-center justify-between px-3 py-1.5 rounded fn-inset">
+                <div className="flex items-center gap-2 font-mono-num text-[12px]">
+                  <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+                    {overview.ticker}
+                  </span>
+                  <span className="text-[var(--text-primary)]">{formatPrice(overview.price)}</span>
+                  <span style={{ color: isPositive ? 'var(--pos)' : 'var(--neg)' }}>
+                    {formatPercent(overview.price_change_pct, true, 2)}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 font-mono-num text-[10.5px]" style={{ color: 'var(--pos)' }}>
+                  <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: 'var(--pos)' }} />
+                  Live
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 font-mono-num text-[10.5px]" style={{ color: 'var(--pos)' }}>
-                <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: 'var(--pos)' }} />
-                Live
-              </span>
-            </div>
-          )}
-          <form onSubmit={handleSubmit}>
-            <div className="flex items-center fn-inset px-3 py-1.5 focus-within:border-[var(--accent-border)]">
-              <Search className="h-3.5 w-3.5 text-[var(--text-muted)] mr-2 shrink-0" strokeWidth={1.6} />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search ticker or company (NVDA, Costco)..."
-                className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="px-2 py-0.5 rounded font-mono-num text-[11px] border"
-                style={{ color: 'var(--accent)', borderColor: 'var(--accent-border)', background: 'var(--accent-soft)' }}
-              >
-                Go
-              </button>
-            </div>
-          </form>
-        </div>
+            )}
 
-        {/* Mobile/Tablet Tab Strip (< lg) — Always Visible */}
-        <nav
-          aria-label="Mobile workspace navigation"
-          className="lg:hidden flex items-center gap-5 overflow-x-auto no-scrollbar border-t border-[var(--border-subtle)]"
-        >
-          {TABS.map(({ id, label }) => {
-            const active = isWorkspaceActive && activeTab === id;
-            return (
-              <button
-                key={id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => goToTab(id)}
-                className={`py-2.5 border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
-                  active
-                    ? 'border-[var(--accent)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </nav>
+            <form
+              onSubmit={(e) => {
+                handleSubmit(e);
+                setMobileMenuOpen(false);
+              }}
+              className="md:hidden"
+            >
+              <div className="flex items-center fn-inset px-3 py-2 focus-within:border-[var(--accent-border)]">
+                <Search className="h-3.5 w-3.5 text-[var(--text-muted)] mr-2 shrink-0" strokeWidth={1.6} />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search any company (NVDA, Grameenphone, Toyota)..."
+                  className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="px-2.5 py-0.5 rounded font-mono-num text-[11px] border cursor-pointer"
+                  style={{ color: 'var(--accent)', borderColor: 'var(--accent-border)', background: 'var(--accent-soft)' }}
+                >
+                  Go
+                </button>
+              </div>
+            </form>
+
+            <nav aria-label="Mobile workspace navigation" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {TABS.map(({ id, label }) => {
+                const active = isWorkspaceActive && activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      goToTab(id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`px-3 py-2 rounded text-[13px] font-medium text-left sm:text-center transition-all cursor-pointer ${
+                      active
+                        ? 'fn-btn-primary'
+                        : 'fn-btn-secondary text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        )}
       </div>
     </header>
   );

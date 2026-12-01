@@ -127,7 +127,7 @@ export default function SignalsTab({ ticker, theme = 'dark' }) {
 
   const rsiLabel =
     tech.rsi_14 == null
-      ? '—'
+      ? '-'
       : tech.rsi_14 >= 70
       ? 'Overbought'
       : tech.rsi_14 <= 30
@@ -242,7 +242,7 @@ export default function SignalsTab({ ticker, theme = 'dark' }) {
                   <div className="fn-inset p-3">
                     <div className="text-[11px] text-[var(--text-muted)]">Analysts</div>
                     <div className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
-                      {ac.analyst_count || '—'}
+                      {ac.analyst_count || '-'}
                     </div>
                   </div>
                 </div>
@@ -292,7 +292,7 @@ export default function SignalsTab({ ticker, theme = 'dark' }) {
               <div className="fn-inset p-3">
                 <div className="text-[11px] text-[var(--text-muted)]">RSI (14)</div>
                 <div className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
-                  {tech.rsi_14 ?? '—'}{' '}
+                  {tech.rsi_14 ?? '-'}{' '}
                   <span className="text-[11px] font-normal text-[var(--text-secondary)]">
                     {rsiLabel}
                   </span>
@@ -323,19 +323,19 @@ export default function SignalsTab({ ticker, theme = 'dark' }) {
               <div className="fn-inset p-3">
                 <div className="text-[11px] text-[var(--text-muted)]">1Y Volatility</div>
                 <div className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
-                  {tech.annualized_volatility_pct != null ? `${tech.annualized_volatility_pct}%` : '—'}
+                  {tech.annualized_volatility_pct != null ? `${tech.annualized_volatility_pct}%` : '-'}
                 </div>
               </div>
               <div className="fn-inset p-3">
                 <div className="text-[11px] text-[var(--text-muted)]">Beta</div>
                 <div className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
-                  {tech.beta ?? '—'}
+                  {tech.beta ?? '-'}
                 </div>
               </div>
               <div className="fn-inset p-3">
                 <div className="text-[11px] text-[var(--text-muted)]">Dividend Yield</div>
                 <div className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
-                  {tech.dividend_yield_pct != null ? `${tech.dividend_yield_pct}%` : '—'}
+                  {tech.dividend_yield_pct != null ? `${tech.dividend_yield_pct}%` : '-'}
                 </div>
               </div>
             </div>
@@ -354,12 +354,12 @@ export default function SignalsTab({ ticker, theme = 'dark' }) {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 font-mono-num">
             {[
-              { label: 'ROE', val: qual.roe_pct != null ? `${qual.roe_pct}%` : '—' },
-              { label: 'ROA', val: qual.roa_pct != null ? `${qual.roa_pct}%` : '—' },
-              { label: 'Net Margin', val: qual.net_margin_pct != null ? `${qual.net_margin_pct}%` : '—' },
-              { label: 'Op Margin', val: qual.operating_margin_pct != null ? `${qual.operating_margin_pct}%` : '—' },
-              { label: 'Current Ratio', val: qual.current_ratio != null ? `${qual.current_ratio}x` : '—' },
-              { label: 'Debt / Equity', val: qual.debt_to_equity != null ? `${qual.debt_to_equity}x` : '—' },
+              { label: 'ROE', val: qual.roe_pct != null ? `${qual.roe_pct}%` : '-' },
+              { label: 'ROA', val: qual.roa_pct != null ? `${qual.roa_pct}%` : '-' },
+              { label: 'Net Margin', val: qual.net_margin_pct != null ? `${qual.net_margin_pct}%` : '-' },
+              { label: 'Op Margin', val: qual.operating_margin_pct != null ? `${qual.operating_margin_pct}%` : '-' },
+              { label: 'Current Ratio', val: qual.current_ratio != null ? `${qual.current_ratio}x` : '-' },
+              { label: 'Debt / Equity', val: qual.debt_to_equity != null ? `${qual.debt_to_equity}x` : '-' },
               { label: 'Forward P/E', val: formatMultiple(qual.forward_pe, 'x') },
               { label: 'Price / Sales', val: formatMultiple(qual.price_to_sales, 'x') },
             ].map((m) => (
@@ -432,7 +432,7 @@ export default function SignalsTab({ ticker, theme = 'dark' }) {
                         className="font-semibold"
                         style={{ color: (q.surprise_pct ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)' }}
                       >
-                        {q.surprise_pct != null ? formatPercent(q.surprise_pct, true, 1) : '—'}
+                        {q.surprise_pct != null ? formatPercent(q.surprise_pct, true, 1) : '-'}
                       </span>
                     </div>
                   ))}
@@ -455,7 +455,7 @@ export default function SignalsTab({ ticker, theme = 'dark' }) {
                   Recent SEC EDGAR Filings
                 </h2>
                 <p className="text-[12.5px] text-[var(--text-secondary)]">
-                  Direct links to official 10-K, 10-Q, and 8-K submissions on sec.gov
+                  Direct links to official 10-K, 10-Q and 8-K submissions on sec.gov
                 </p>
               </div>
               <FileText className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.6} />

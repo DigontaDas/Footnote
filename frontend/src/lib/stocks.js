@@ -26,7 +26,7 @@ export const STOCK_DIRECTORY = [
   { ticker: 'UNH', name: 'UnitedHealth Group', sector: 'Healthcare', country: 'US', filing: '10-K' },
   { ticker: 'JNJ', name: 'Johnson & Johnson', sector: 'Healthcare', country: 'US', filing: '10-K' },
 
-  // Bangladesh — Dhaka Stock Exchange (DSE, live BDT)
+  // Bangladesh · Dhaka Stock Exchange (DSE, live BDT)
   { ticker: 'GP.BD', name: 'Grameenphone Ltd.', sector: 'Bangladesh (DSE)', country: 'BD', filing: 'DSE' },
   { ticker: 'SQURPHARMA.BD', name: 'Square Pharmaceuticals PLC', sector: 'Bangladesh (DSE)', country: 'BD', filing: 'DSE' },
   { ticker: 'BATBC.BD', name: 'British American Tobacco BD', sector: 'Bangladesh (DSE)', country: 'BD', filing: 'DSE' },

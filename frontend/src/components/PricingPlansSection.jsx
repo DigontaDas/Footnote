@@ -169,9 +169,9 @@ export default function PricingPlansSection() {
               <ul className="space-y-2.5 pt-2 text-[13.5px] text-[var(--text-secondary)]">
                 {[
                   'Personal AI Research Agent that reads 10-K, 10-Q & 8-K filings and explains thesis changes',
-                  'Dedicated Always-On Cloud Compute — 0s cold start & instant multi-filing indexing',
+                  'Dedicated Always-On Cloud Compute · 0s cold start & instant multi-filing indexing',
                   'Full GPU ProsusAI/FinBERT + Gemini Deep Multi-Peer Risk & M&A Comparison',
-                  '24/7 Proactive AI Watchlist Agent — auto-digests why a watched stock dropped & emails you',
+                  '24/7 Proactive AI Watchlist Agent · auto-digests why a watched stock dropped & emails you',
                   'Priority API limits, custom DCF thesis templates & multi-device watchlist sync',
                 ].map((feat) => (
                   <li key={feat} className="flex items-start gap-2.5">
@@ -195,7 +195,7 @@ export default function PricingPlansSection() {
               className="fn-btn-primary w-full py-2.5 text-[13.5px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Sparkles className="h-4 w-4" strokeWidth={1.8} />
-              <span>Activate Pro AI Agent — 14-Day Free Trial</span>
+              <span>Activate Pro AI Agent · 14-Day Free Trial</span>
             </button>
           </div>
         </div>
@@ -243,7 +243,7 @@ export default function PricingPlansSection() {
                 <p className="text-[var(--text-secondary)]">
                   We&apos;ve registered <strong>{email}</strong> for Footnote Pro + Autonomous AI
                   Research Agent (${proPrice}/mo). You&apos;ll receive your activation link as soon
-                  as dedicated Pro seats open—meanwhile, enjoy full Open Community access &amp; the
+                  as dedicated Pro seats open, meanwhile, enjoy full Open Community access &amp; the
                   Windows Desktop app!
                 </p>
               </div>

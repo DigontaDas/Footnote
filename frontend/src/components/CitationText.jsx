@@ -59,7 +59,7 @@ export default function CitationText({
             key={`${lineKey}-cit-${i}`}
             type="button"
             onClick={() => onSelectCitation && onSelectCitation(matched || { chunk_id: chunkId })}
-            title={matched ? `${matched.section} — View verbatim SEC passage` : chunkId}
+            title={matched ? `${matched.section} · View verbatim SEC passage` : chunkId}
             className={`mx-1 align-baseline fn-cite-pill ${isSelected ? 'fn-cite-pill-active' : ''}`}
           >
             <span>{label}</span>

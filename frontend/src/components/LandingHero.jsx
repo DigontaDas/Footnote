@@ -220,7 +220,7 @@ export default function LandingHero({
 
             <p className="mt-3 text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-xl">
               Query primary Form 10-K disclosures with paragraph citations, track analyst targets and
-              EPS surprises, compare peers, and run 5-year DCF models—completely open, zero login.
+              EPS surprises, compare peers and run 5-year DCF models, completely open, zero login.
             </p>
 
             {/* Specular Glass Search Bar with Autocomplete */}
@@ -239,7 +239,7 @@ export default function LandingHero({
                     onFocus={() => setSearchFocused(true)}
                     onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search any company worldwide — NVIDIA, Grameenphone, Toyota, Reliance..."
+                    placeholder="Search any company worldwide · NVIDIA, Grameenphone, Toyota, Reliance..."
                     disabled={Boolean(loadingTicker)}
                     autoFocus
                     className="flex-1 bg-transparent border-0 py-2 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
@@ -482,10 +482,10 @@ export default function LandingHero({
                             <div className="text-[11.5px] text-[var(--text-muted)]">{row.sector}</div>
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono-num text-[12.5px] text-[var(--text-secondary)] hidden sm:table-cell">
-                            {q?.market_cap ? formatCompactCurrency(q.market_cap, 2) : '—'}
+                            {q?.market_cap ? formatCompactCurrency(q.market_cap, 2) : '-'}
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono-num text-[13px] text-[var(--text-primary)]">
-                            {q ? formatPrice(q.price) : '—'}
+                            {q ? formatPrice(q.price) : '-'}
                           </td>
                           <td
                             className="py-2.5 pl-3 pr-4 text-right font-mono-num text-[12.5px] font-medium"
@@ -493,7 +493,7 @@ export default function LandingHero({
                               color: q ? (isPos ? 'var(--pos)' : 'var(--neg)') : 'var(--text-muted)',
                             }}
                           >
-                            {q ? formatPercent(q.price_change_pct, true, 2) : '—'}
+                            {q ? formatPercent(q.price_change_pct, true, 2) : '-'}
                           </td>
                         </tr>
                       );
@@ -632,9 +632,9 @@ export default function LandingHero({
                 </h2>
 
                 <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
-                  Track US, Global, and Bangladesh (DSE) equities quietly from your Windows system
+                  Track US, Global and Bangladesh (DSE) equities quietly from your Windows system
                   tray with built-in 30-day trend charts, inline sparklines, native Windows 11 drop
-                  notifications, and Resend email alerts.
+                  notifications and Resend email alerts.
                 </p>
 
                 <div className="flex flex-wrap gap-2 pt-1 font-mono-num text-[11px] text-[var(--text-secondary)]">

@@ -111,7 +111,7 @@ function RevenueNetIncomeTooltip({ active, payload, label }) {
 }
 
 function formatMillions(val, isNegativeOutflow = false) {
-  if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return '-';
   const millions = Math.round(Math.abs(Number(val)) / 1e6);
   const formatted = `$${millions.toLocaleString('en-US')}`;
   if (isNegativeOutflow && millions > 0) {
@@ -284,11 +284,11 @@ export default function OverviewTab({
             <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
               {overview.industry || overview.sector} · Form 10-K ({filingDateLabel}) · P/E{' '}
               <span className="font-mono-num text-[var(--text-primary)]">
-                {overview.pe_ratio ? `${overview.pe_ratio}x` : '—'}
+                {overview.pe_ratio ? `${overview.pe_ratio}x` : '-'}
               </span>{' '}
               · EV/EBITDA{' '}
               <span className="font-mono-num text-[var(--text-primary)]">
-                {overview.ev_ebitda ? `${overview.ev_ebitda}x` : '—'}
+                {overview.ev_ebitda ? `${overview.ev_ebitda}x` : '-'}
               </span>
             </p>
           </div>
@@ -336,7 +336,7 @@ export default function OverviewTab({
               <span className="font-mono-num text-[11.5px] text-[var(--text-muted)]">
                 {overview.shares_outstanding
                   ? `${(overview.shares_outstanding / 1e9).toFixed(2)}B shs`
-                  : '—'}
+                  : '-'}
               </span>
             </header>
             <p className="font-mono-num text-[24px] font-medium tracking-tight text-[var(--text-primary)]">
