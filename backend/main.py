@@ -18,6 +18,8 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
+from pathlib import Path
 from pydantic import BaseModel, Field
 
 from services.auth import Principal, require_role
@@ -152,6 +154,22 @@ def _safe_500(request: Request, action_desc: str, exc: Exception) -> HTTPExcepti
 # ---------------------------------------------------------------------------
 # System Health
 # ---------------------------------------------------------------------------
+
+
+@app.get("/api/desktop/download", tags=["System"])
+def api_download_desktop_exe():
+    """Serve the standalone Windows FootnoteWatcher.exe locally or redirect to GitHub Releases."""
+    exe_path = Path(__file__).resolve().parent.parent / "desktop_agent" / "dist" / "FootnoteWatcher.exe"
+    if exe_path.exists():
+        return FileResponse(
+            path=str(exe_path),
+            filename="FootnoteWatcher.exe",
+            media_type="application/octet-stream",
+        )
+    return RedirectResponse(
+        url="https://github.com/DigontaDas/Footnote/releases/latest",
+        status_code=302,
+    )
 
 
 @app.get("/api/health", tags=["System"])

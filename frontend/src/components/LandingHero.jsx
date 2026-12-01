@@ -4,11 +4,14 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Download,
+  Monitor,
   RefreshCw,
   Search,
   Star,
 } from 'lucide-react';
 import {
+  API_BASE,
   fetchBatchQuotes,
   formatCompactCurrency,
   formatPercent,
@@ -19,6 +22,7 @@ import {
 import { SECTORS, STOCK_DIRECTORY, searchStockDirectory } from '../lib/stocks';
 import ParticleField from './ParticleField';
 import ScrollReveal from './ScrollReveal';
+import { PrismEmblem } from './TopCommandBar';
 
 const HERO_CHIPS = ['NVDA', 'AAPL', 'MSFT', 'GP.BD', 'SQURPHARMA.BD', 'RELIANCE.NS', '7203.T', 'ASML.AS'];
 
@@ -208,7 +212,7 @@ export default function LandingHero({
             </div>
 
             <h1 className="font-editorial text-[36px] sm:text-[48px] leading-[1.1] tracking-[-0.02em] font-normal text-[var(--text-primary)]">
-              Public equity filings, financials, and{' '}
+              Public equity filings, financials &{' '}
               <span className="italic" style={{ color: 'var(--accent)' }}>
                 valuation.
               </span>
@@ -587,6 +591,82 @@ export default function LandingHero({
             </div>
           </ScrollReveal>
         </section>
+
+        {/* Dedicated Windows Desktop Companion Download Section */}
+        <ScrollReveal delay={160} className="mt-10">
+          <section
+            id="desktop-app"
+            aria-labelledby="desktop-app-heading"
+            className="fn-surface fn-surface-interactive p-6 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
+          >
+            <div className="flex items-start gap-4 max-w-2xl">
+              <div className="mt-0.5 shrink-0">
+                <PrismEmblem size="h-12 w-12" />
+              </div>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-mono-num text-[11px] border"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--accent-border)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    <Monitor className="h-3 w-3" strokeWidth={1.7} />
+                    Windows Desktop Companion
+                  </span>
+                  <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    ~19 MB Standalone .exe · Zero Login
+                  </span>
+                </div>
+
+                <h2
+                  id="desktop-app-heading"
+                  className="font-editorial text-[24px] sm:text-[28px] leading-tight text-[var(--text-primary)]"
+                >
+                  Footnote Desktop Watcher{' '}
+                  <span className="italic" style={{ color: 'var(--accent)' }}>
+                    with live graphs &amp; tray alerts.
+                  </span>
+                </h2>
+
+                <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                  Track US, Global, and Bangladesh (DSE) equities quietly from your Windows system
+                  tray with built-in 30-day trend charts, inline sparklines, native Windows 11 drop
+                  notifications, and Resend email alerts.
+                </p>
+
+                <div className="flex flex-wrap gap-2 pt-1 font-mono-num text-[11px] text-[var(--text-secondary)]">
+                  <span className="fn-inset px-2.5 py-1">30-Day Trend Graphs</span>
+                  <span className="fn-inset px-2.5 py-1">US · Global · Bangladesh DSE</span>
+                  <span className="fn-inset px-2.5 py-1">Windows 11 Toast + Email</span>
+                  <span className="fn-inset px-2.5 py-1">60s Background Polling</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0 w-full lg:w-auto">
+              <a
+                href={`${API_BASE}/api/desktop/download`}
+                download="FootnoteWatcher.exe"
+                className="fn-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-[13.5px] cursor-pointer whitespace-nowrap"
+              >
+                <Download className="h-4 w-4" strokeWidth={1.8} />
+                <span>Download for Windows (.exe)</span>
+              </a>
+              <a
+                href="https://github.com/DigontaDas/Footnote/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fn-btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[12px] cursor-pointer whitespace-nowrap"
+              >
+                <span>GitHub Releases</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.7} />
+              </a>
+            </div>
+          </section>
+        </ScrollReveal>
       </main>
     </div>
   );

@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 const ADMIN_TOKEN_KEY = 'footnote_admin_token';
 const ADMIN_USER_KEY = 'footnote_admin_user';
 
