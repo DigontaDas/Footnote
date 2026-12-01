@@ -1157,6 +1157,43 @@ def get_company_signals(ticker: str) -> Dict[str, Any]:
             except Exception:
                 price = None
 
+        v8_closes: List[float] = []
+        v8_meta: Dict[str, Any] = {}
+        if price is None:
+            try:
+                import json as _json
+                import urllib.parse as _up
+                import urllib.request as _ur
+
+                v8_url = f"https://query1.finance.yahoo.com/v8/finance/chart/{_up.quote(clean_ticker)}?range=1y&interval=1d"
+                v8_req = _ur.Request(v8_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+                with _ur.urlopen(v8_req, timeout=8) as resp:
+                    v8_data = _json.loads(resp.read().decode("utf-8", "ignore"))
+                res0 = (v8_data.get("chart", {}).get("result") or [{}])[0]
+                v8_meta = res0.get("meta") or {}
+                raw_c = (res0.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+                v8_closes = [float(x) for x in raw_c if isinstance(x, (int, float)) and x > 0]
+                price = _clean_num(v8_meta.get("regularMarketPrice") or v8_meta.get("chartPreviousClose") or (v8_closes[-1] if v8_closes else None))
+                if not info.get("shortName") and (v8_meta.get("longName") or v8_meta.get("shortName")):
+                    info["shortName"] = v8_meta.get("longName") or v8_meta.get("shortName")
+            except Exception:
+                pass
+
+        if price is None:
+            fh_key = os.getenv("FINNHUB_API_KEY", "").strip()
+            if fh_key:
+                try:
+                    import json as _json
+                    import urllib.parse as _up
+                    import urllib.request as _ur
+
+                    fh_url = f"https://finnhub.io/api/v1/quote?symbol={_up.quote(clean_ticker)}&token={_up.quote(fh_key)}"
+                    with _ur.urlopen(_ur.Request(fh_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=6) as resp:
+                        fh_d = _json.loads(resp.read().decode("utf-8", "ignore"))
+                    price = _clean_num(fh_d.get("c") or fh_d.get("pc"))
+                except Exception:
+                    pass
+
         if price is None or price <= 0:
             raise TickerNotFoundError(
                 f"We couldn't find '{clean_ticker}'. Try searching by company name (e.g., NVIDIA, Grameenphone, Toyota, Reliance)."
@@ -1194,13 +1231,21 @@ def get_company_signals(ticker: str) -> Dict[str, Any]:
             else None
         )
 
-        closes: List[float] = []
-        try:
-            hist = yf_t.history(period="1y", interval="1d", auto_adjust=True)
-            if hist is not None and not hist.empty and "Close" in hist.columns:
-                closes = [float(v) for v in hist["Close"].dropna().tolist()]
-        except Exception:
-            closes = []
+        closes: List[float] = list(v8_closes)
+        if not closes:
+            try:
+                hist = yf_t.history(period="1y", interval="1d", auto_adjust=True)
+                if hist is not None and not hist.empty and "Close" in hist.columns:
+                    closes = [float(v) for v in hist["Close"].dropna().tolist()]
+            except Exception:
+                closes = []
+
+        if low_52 is None and closes:
+            low_52 = _clean_num(v8_meta.get("fiftyTwoWeekLow")) or min(closes)
+        if high_52 is None and closes:
+            high_52 = _clean_num(v8_meta.get("fiftyTwoWeekHigh")) or max(closes)
+        if range_pos is None and low_52 is not None and high_52 is not None and high_52 > low_52 and price > 0:
+            range_pos = round(max(0.0, min(100.0, ((price - low_52) / (high_52 - low_52)) * 100.0)), 1)
 
         sma_50 = round(sum(closes[-50:]) / 50.0, 2) if len(closes) >= 50 else _clean_num(info.get("fiftyDayAverage"))
         sma_200 = round(sum(closes[-200:]) / 200.0, 2) if len(closes) >= 200 else _clean_num(info.get("twoHundredDayAverage"))
