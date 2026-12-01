@@ -36,6 +36,7 @@ echo [2/2] Compiling lightweight FootnoteWatcher.exe (this takes ~25 seconds)...
   --hidden-import "plyer.platforms.win.notification" ^
   --hidden-import "pystray._win32" ^
   --hidden-import "winotify" ^
+  --hidden-import "PIL.ImageTk" ^
   --exclude-module "torch" ^
   --exclude-module "transformers" ^
   --exclude-module "chromadb" ^

@@ -47,28 +47,37 @@ from services.watchlist_alerts import (  # noqa: E402
 )
 
 
-def build_tray_icon_image(active: bool = True) -> Image.Image:
-    """Render a crisp 64x64 Footnote oxidized-iron & copper-brass `[1]` tray icon."""
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
+def build_tray_icon_image(active: bool = True, size: int = 64) -> Image.Image:
+    """Render the unified Footnote 3D Isometric Cube + `[1]` emblem (matches web favicon & 3D logo)."""
+    s = 256
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
 
-    draw.rounded_rectangle(
-        [(2, 2), (61, 61)],
-        radius=12,
-        fill=(18, 19, 22, 255),
-        outline=(214, 138, 71, 235),
-        width=2,
-    )
+    outline = (226, 163, 84, 240) if active else (139, 146, 165, 200)
+    top_fill = (214, 138, 71, 255) if active else (110, 118, 134, 255)
+    d.rounded_rectangle([(8, 8), (248, 248)], radius=52, fill=(13, 17, 26, 255), outline=outline, width=6)
 
-    accent = (214, 138, 71, 255) if active else (139, 146, 165, 200)
-    draw.line([(20, 17), (14, 17), (14, 47), (20, 47)], fill=accent, width=3)
-    draw.line([(44, 17), (50, 17), (50, 47), (44, 47)], fill=accent, width=3)
-    draw.line([(33, 21), (33, 43)], fill=(241, 239, 234, 255), width=4)
-    draw.line([(27, 26), (33, 21)], fill=(241, 239, 234, 255), width=3)
-    draw.line([(27, 43), (39, 43)], fill=(241, 239, 234, 255), width=3)
+    top_pts = [(128, 34), (216, 82), (128, 130), (40, 82)]
+    left_pts = [(40, 82), (128, 130), (128, 224), (40, 176)]
+    right_pts = [(216, 82), (128, 130), (128, 224), (216, 176)]
+    d.polygon(top_pts, fill=top_fill)
+    d.polygon(left_pts, fill=(32, 38, 52, 255))
+    d.polygon(right_pts, fill=(20, 24, 34, 255))
+    for poly in (top_pts, left_pts, right_pts):
+        d.line(poly + [poly[0]], fill=outline, width=6)
+
+    white = (248, 250, 252, 255)
+    d.line([(92, 114), (74, 114), (74, 186), (92, 186)], fill=white, width=12)
+    d.line([(164, 114), (182, 114), (182, 186), (164, 186)], fill=white, width=12)
+    d.line([(131, 126), (131, 176)], fill=white, width=13)
+    d.line([(116, 138), (131, 126)], fill=white, width=12)
+    d.line([(116, 176), (146, 176)], fill=white, width=12)
 
     dot_color = (34, 197, 139, 255) if active else (239, 83, 80, 255)
-    draw.ellipse([(48, 48), (59, 59)], fill=dot_color, outline=(18, 19, 22, 255), width=2)
+    d.ellipse([(194, 194), (238, 238)], fill=dot_color, outline=(13, 17, 26, 255), width=7)
+
+    if size != s:
+        img = img.resize((size, size), Image.Resampling.LANCZOS)
     return img
 
 
@@ -316,19 +325,33 @@ class FootnoteDesktopCompanion:
         root = tk.Tk()
         self.root = root
         root.title("Footnote Desktop Watcher")
-        root.geometry("460x470")
-        root.configure(bg="#0D0E10")
+        root.geometry("500x490")
+        root.configure(bg="#05070C")
         root.protocol("WM_DELETE_WINDOW", self._minimize_to_tray)
 
-        # Header
-        hdr = tk.Frame(root, bg="#16181C", highlightbackground="#36281E", highlightthickness=1)
+        # Apply unified Footnote 3D Cube [1] logo to Windows titlebar, taskbar & header
+        from PIL import ImageTk
+
+        self._window_icon = ImageTk.PhotoImage(build_tray_icon_image(active=True, size=64))
+        self._header_logo = ImageTk.PhotoImage(build_tray_icon_image(active=True, size=40))
+        root.iconphoto(True, self._window_icon)
+
+        # Header with 3D Cube [1] Logo
+        hdr = tk.Frame(root, bg="#0D111A", highlightbackground="#263145", highlightthickness=1)
         hdr.pack(fill="x", padx=14, pady=(14, 8))
-        tk.Label(hdr, text="FOOTNOTE  ·  DESKTOP WATCHER", fg="#D68A47", bg="#16181C", font=("Consolas", 11, "bold")).pack(anchor="w", padx=12, pady=(10, 2))
+
+        hdr_inner = tk.Frame(hdr, bg="#0D111A")
+        hdr_inner.pack(fill="x", padx=12, pady=10)
+        tk.Label(hdr_inner, image=self._header_logo, bg="#0D111A").pack(side="left", padx=(0, 12))
+
+        hdr_text = tk.Frame(hdr_inner, bg="#0D111A")
+        hdr_text.pack(side="left", fill="x", expand=True)
+        tk.Label(hdr_text, text="FOOTNOTE  ·  DESKTOP WATCHER", fg="#E2A354", bg="#0D111A", font=("Consolas", 11, "bold"), anchor="w").pack(fill="x")
 
         fh_ok = bool(os.getenv("FINNHUB_API_KEY", "").strip())
         rs_ok = bool(os.getenv("RESEND_API_KEY", "").strip())
-        keys_txt = f"Finnhub: {'CONNECTED' if fh_ok else 'Yahoo Fallback'}   |   Resend Email: {'CONNECTED' if rs_ok else 'Desktop Toast Only'}"
-        tk.Label(hdr, text=keys_txt, fg="#A19E98", bg="#16181C", font=("Consolas", 9)).pack(anchor="w", padx=12, pady=(0, 10))
+        keys_txt = f"Quotes: {'Finnhub Live' if fh_ok else 'Yahoo Live'}  ·  Email: {'Resend Ready' if rs_ok else 'Toast Only'}"
+        tk.Label(hdr_text, text=keys_txt, fg="#9CA6BA", bg="#0D111A", font=("Consolas", 9), anchor="w").pack(fill="x", pady=(2, 0))
 
         # Alert Email Row
         email_box = tk.Frame(root, bg="#0D0E10")

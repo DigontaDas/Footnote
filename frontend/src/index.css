@@ -1,37 +1,36 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   FOOTNOTE — OXIDIZED GUNMETAL & RUSTY METALLIC DESIGN SYSTEM
-   Uses real photographic brushed steel & rust-patina textures from Nano Banana
-   in both Dark Mode (oxidized cast iron + copper rust) and Light Mode
-   (brushed raw pewter + warm oxide edges).
+   FOOTNOTE — LUMINOUS DEEP-SPACE OBSIDIAN & ARCHITECTURAL GRID DESIGN SYSTEM
+   Pure CSS atmospheric nebulas + crisp hairline grid (0 KB image overhead,
+   60 FPS on mobile & desktop) in both Dark Mode and Light Mode.
    ========================================================================== */
 
 :root,
 [data-theme="dark"] {
-  --bg-canvas: #0D0E10;
-  --bg-surface: #16181C;
-  --bg-subtle: #1D2026;
-  --bg-hover: #252931;
-  --bg-inset: #101215;
+  --bg-canvas: #05070C;
+  --bg-surface: #0D111A;
+  --bg-subtle: #141A26;
+  --bg-hover: #1C2434;
+  --bg-inset: #090C13;
 
-  --border-subtle: rgba(196, 138, 92, 0.16);
-  --border-strong: rgba(212, 148, 92, 0.36);
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
 
-  --text-primary: #F1EFEA;
-  --text-secondary: #A19E98;
-  --text-muted: #706D68;
+  --text-primary: #F3F5F9;
+  --text-secondary: #9CA6BA;
+  --text-muted: #667185;
 
-  /* Oxidized copper-brass accent matching the rust-patina edges */
-  --accent: #D68A47;
-  --accent-ink: #0E0D0B;
-  --accent-soft: rgba(214, 138, 71, 0.13);
-  --accent-border: rgba(214, 138, 71, 0.42);
-  --accent-glow: rgba(204, 114, 58, 0.14);
-  --accent-line: rgba(214, 138, 71, 0.55);
+  /* Refined luminous amber-gold + cool atmospheric aura */
+  --accent: #E2A354;
+  --accent-ink: #07090F;
+  --accent-soft: rgba(226, 163, 84, 0.12);
+  --accent-border: rgba(226, 163, 84, 0.40);
+  --accent-glow: rgba(56, 189, 248, 0.13);
+  --accent-line: rgba(56, 189, 248, 0.45);
 
-  --btn-primary-bg: #EBE6DC;
-  --btn-primary-fg: #111214;
+  --btn-primary-bg: #F3F5F9;
+  --btn-primary-fg: #07090F;
   --btn-primary-hover: #FFFFFF;
 
   --pos: #22C58B;
@@ -42,68 +41,63 @@
   --neg-soft: rgba(239, 83, 80, 0.11);
   --neg-border: rgba(239, 83, 80, 0.30);
 
-  /* Photographic Rusty Metallic Textures (optimized WebP) */
-  --canvas-texture: url("/textures/rust-metal-dark.webp");
-  --canvas-scrim: radial-gradient(
-    ellipse 86% 78% at 50% 44%,
-    rgba(13, 14, 16, 0.72) 0%,
-    rgba(13, 14, 16, 0.50) 68%,
-    rgba(13, 14, 16, 0.30) 100%
-  );
-  --card-texture: url("/textures/brushed-steel-plate.webp");
-  --card-texture-opacity: 0.22;
+  /* AscendAI-inspired pure-CSS deep-space atmospheric nebula + fine grid */
+  --canvas-aura-1: radial-gradient(ellipse 68% 48% at 50% -6%, rgba(56, 189, 248, 0.16) 0%, rgba(59, 130, 246, 0.06) 42%, transparent 74%);
+  --canvas-aura-2: radial-gradient(ellipse 46% 38% at 86% 24%, rgba(99, 102, 241, 0.13) 0%, transparent 68%);
+  --canvas-aura-3: radial-gradient(ellipse 42% 36% at 14% 78%, rgba(226, 163, 84, 0.08) 0%, transparent 66%);
+  --canvas-grid-line: rgba(148, 163, 184, 0.05);
 
-  /* Matte stamped steel surfaces */
-  --glass-a: rgba(26, 28, 32, 0.88);
-  --glass-b: rgba(19, 21, 25, 0.92);
-  --glass-c: rgba(15, 16, 19, 0.95);
-  --glass-border: rgba(206, 152, 108, 0.16);
-  --glass-highlight: rgba(255, 240, 224, 0.08);
-  --glass-sheen: rgba(214, 138, 71, 0.10);
-  --well-a: rgba(12, 13, 16, 0.90);
-  --well-b: rgba(17, 18, 22, 0.94);
-  --well-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+  /* Sleek frosted obsidian glass surfaces */
+  --glass-a: rgba(16, 21, 32, 0.84);
+  --glass-b: rgba(12, 16, 25, 0.90);
+  --glass-c: rgba(9, 12, 19, 0.94);
+  --glass-border: rgba(148, 163, 184, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.07);
+  --glass-sheen: rgba(56, 189, 248, 0.10);
+  --well-a: rgba(8, 10, 16, 0.88);
+  --well-b: rgba(12, 16, 24, 0.92);
+  --well-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
 
-  /* 3D oxidized brass prism emblem */
-  --prism-border: rgba(214, 138, 71, 0.90);
-  --prism-fill-a: rgba(196, 106, 52, 0.36);
-  --prism-fill-b: rgba(22, 23, 27, 0.88);
-  --prism-glow: rgba(232, 168, 104, 0.32);
+  /* 3D Footnote Cube emblem */
+  --prism-border: rgba(226, 163, 84, 0.92);
+  --prism-fill-a: rgba(214, 138, 71, 0.34);
+  --prism-fill-b: rgba(15, 19, 28, 0.90);
+  --prism-glow: rgba(56, 189, 248, 0.28);
 
-  /* Footer industrial grid */
-  --horizon-line: rgba(206, 128, 72, 0.16);
-  --footer-bg: rgba(11, 12, 14, 0.92);
+  /* Footer perspective horizon grid */
+  --horizon-line: rgba(56, 189, 248, 0.16);
+  --footer-bg: rgba(5, 7, 12, 0.92);
 
-  --shadow-card: 0 12px 30px -12px rgba(0, 0, 0, 0.78);
-  --shadow-hover: 0 18px 40px -12px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(214, 138, 71, 0.25);
-  --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.72);
-  --shadow-header: 0 10px 30px rgba(0, 0, 0, 0.62);
+  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.78);
+  --shadow-hover: 0 18px 42px -12px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(56, 189, 248, 0.24);
+  --shadow-pop: 0 20px 48px rgba(0, 0, 0, 0.75);
+  --shadow-header: 0 10px 30px rgba(0, 0, 0, 0.60);
 }
 
 [data-theme="light"] {
-  --bg-canvas: #D9D8D4;
-  --bg-surface: #F7F6F3;
-  --bg-subtle: #EAE8E3;
-  --bg-hover: #E0DDD6;
-  --bg-inset: #EFECE7;
+  --bg-canvas: #F6F8FC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EEF2F7;
+  --bg-hover: #E4EAF2;
+  --bg-inset: #F1F4F9;
 
-  --border-subtle: rgba(110, 82, 58, 0.18);
-  --border-strong: rgba(120, 84, 52, 0.36);
+  --border-subtle: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.22);
 
-  --text-primary: #141518;
-  --text-secondary: #4B4D52;
-  --text-muted: #76787E;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #7C8AA0;
 
-  --accent: #A2521E;
+  --accent: #B4601E;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(162, 82, 30, 0.10);
-  --accent-border: rgba(162, 82, 30, 0.36);
-  --accent-glow: rgba(162, 82, 30, 0.08);
-  --accent-line: rgba(162, 82, 30, 0.45);
+  --accent-soft: rgba(180, 96, 30, 0.09);
+  --accent-border: rgba(180, 96, 30, 0.34);
+  --accent-glow: rgba(14, 165, 233, 0.09);
+  --accent-line: rgba(14, 165, 233, 0.38);
 
-  --btn-primary-bg: #181A1F;
+  --btn-primary-bg: #0F172A;
   --btn-primary-fg: #FFFFFF;
-  --btn-primary-hover: #2C2F38;
+  --btn-primary-hover: #1E293B;
 
   --pos: #067647;
   --pos-soft: #ECFDF3;
@@ -113,39 +107,34 @@
   --neg-soft: #FEF2F2;
   --neg-border: #FECACA;
 
-  /* Light Mode Brushed Raw Pewter & Warm Oxide Edges (optimized WebP) */
-  --canvas-texture: url("/textures/rust-metal-light.webp");
-  --canvas-scrim: radial-gradient(
-    ellipse 84% 78% at 50% 42%,
-    rgba(247, 246, 243, 0.68) 0%,
-    rgba(242, 240, 235, 0.46) 68%,
-    rgba(232, 228, 221, 0.22) 100%
-  );
-  --card-texture: url("/textures/rust-metal-light.webp");
-  --card-texture-opacity: 0.14;
+  /* Light Mode airy atmospheric aura + subtle architectural grid */
+  --canvas-aura-1: radial-gradient(ellipse 70% 48% at 50% -6%, rgba(56, 189, 248, 0.14) 0%, rgba(99, 102, 241, 0.06) 44%, transparent 74%);
+  --canvas-aura-2: radial-gradient(ellipse 46% 36% at 86% 24%, rgba(168, 85, 247, 0.07) 0%, transparent 66%);
+  --canvas-aura-3: radial-gradient(ellipse 42% 36% at 14% 78%, rgba(214, 138, 71, 0.08) 0%, transparent 66%);
+  --canvas-grid-line: rgba(15, 23, 42, 0.045);
 
-  --glass-a: rgba(252, 251, 248, 0.90);
-  --glass-b: rgba(247, 245, 241, 0.92);
-  --glass-c: rgba(242, 240, 234, 0.94);
-  --glass-border: rgba(88, 68, 50, 0.16);
-  --glass-highlight: rgba(255, 255, 255, 0.92);
-  --glass-sheen: rgba(162, 82, 30, 0.08);
-  --well-a: rgba(238, 235, 229, 0.94);
-  --well-b: rgba(244, 242, 237, 0.94);
-  --well-shadow: inset 0 1px 3px rgba(20, 21, 24, 0.08);
+  --glass-a: rgba(255, 255, 255, 0.90);
+  --glass-b: rgba(250, 252, 255, 0.92);
+  --glass-c: rgba(246, 249, 253, 0.95);
+  --glass-border: rgba(15, 23, 42, 0.10);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-sheen: rgba(14, 165, 233, 0.08);
+  --well-a: rgba(241, 245, 249, 0.94);
+  --well-b: rgba(248, 250, 252, 0.96);
+  --well-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
 
-  --prism-border: rgba(162, 82, 30, 0.90);
-  --prism-fill-a: rgba(196, 114, 58, 0.35);
-  --prism-fill-b: rgba(250, 247, 242, 0.92);
-  --prism-glow: rgba(196, 114, 58, 0.25);
+  --prism-border: rgba(180, 96, 30, 0.90);
+  --prism-fill-a: rgba(214, 138, 71, 0.30);
+  --prism-fill-b: rgba(255, 255, 255, 0.94);
+  --prism-glow: rgba(14, 165, 233, 0.22);
 
-  --horizon-line: rgba(140, 82, 42, 0.16);
-  --footer-bg: rgba(235, 232, 226, 0.90);
+  --horizon-line: rgba(14, 165, 233, 0.15);
+  --footer-bg: rgba(241, 245, 249, 0.92);
 
-  --shadow-card: 0 2px 4px rgba(20, 21, 24, 0.06), 0 10px 26px -14px rgba(20, 21, 24, 0.18);
-  --shadow-hover: 0 14px 32px -14px rgba(20, 21, 24, 0.24), 0 0 0 1px rgba(162, 82, 30, 0.18);
-  --shadow-pop: 0 16px 38px rgba(20, 21, 24, 0.18);
-  --shadow-header: 0 8px 24px rgba(20, 21, 24, 0.08);
+  --shadow-card: 0 2px 4px rgba(15, 23, 42, 0.04), 0 10px 26px -14px rgba(15, 23, 42, 0.12);
+  --shadow-hover: 0 14px 32px -14px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(14, 165, 233, 0.22);
+  --shadow-pop: 0 16px 38px rgba(15, 23, 42, 0.14);
+  --shadow-header: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 * {
@@ -190,31 +179,31 @@ body {
 }
 
 /* ==========================================================================
-   CANVAS: Real Photographic Rusty Metallic Sheet + Protective Readability Scrim
+   CANVAS: AscendAI-Inspired Deep-Space Atmospheric Nebula + Fine Grid (0 KB)
    ========================================================================== */
 .fn-canvas {
   position: relative;
   background-color: var(--bg-canvas);
-  background-image: var(--canvas-scrim), var(--canvas-texture);
-  background-size: cover, cover;
-  background-position: center, center;
-  background-attachment: fixed, fixed;
+  background-image:
+    var(--canvas-aura-1),
+    var(--canvas-aura-2),
+    var(--canvas-aura-3),
+    linear-gradient(to right, var(--canvas-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--canvas-grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  background-position: top center, top right, bottom left, center, center;
 }
 
 /* ==========================================================================
-   SURFACES: Matte Brushed Steel Plates (4px industrial corners)
+   SURFACES: Sleek Frosted Glass Plates (0 KB, pure CSS)
    ========================================================================== */
 .fn-surface {
   position: relative;
-  background-image:
-    linear-gradient(155deg, var(--glass-a) 0%, var(--glass-b) 55%, var(--glass-c) 100%),
-    var(--card-texture);
-  background-size: cover, 420px 420px;
-  background-blend-mode: normal;
-  backdrop-filter: blur(12px) saturate(120%);
-  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  background: linear-gradient(155deg, var(--glass-a) 0%, var(--glass-b) 55%, var(--glass-c) 100%);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
   border: 1px solid var(--glass-border);
-  border-radius: 5px;
+  border-radius: 7px;
   box-shadow: var(--shadow-card), inset 0 1px 0 0 var(--glass-highlight);
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease,
     box-shadow 220ms ease;
