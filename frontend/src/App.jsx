@@ -18,6 +18,7 @@ import PricingPlansSection from './components/PricingPlansSection';
 import UserGuideModal from './components/UserGuideModal';
 import WatchlistAlertsDrawer from './components/WatchlistAlertsDrawer';
 import FloatingNewsRipple from './components/FloatingNewsRipple';
+import PageTransitionCurtain from './components/PageTransitionCurtain';
 
 const OverviewTab = lazy(() => import('./components/OverviewTab'));
 const FilingCopilotTab = lazy(() => import('./components/FilingCopilotTab'));
@@ -43,6 +44,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(initialUrl.current.tab || 'overview');
   const [overview, setOverview] = useState(null);
   const [loadingOverview, setLoadingOverview] = useState(false);
+  const [transitionLabel, setTransitionLabel] = useState('');
+  const [tabSwitching, setTabSwitching] = useState(false);
   const [landingError, setLandingError] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
 
@@ -89,6 +92,7 @@ export default function App() {
       if (!raw) return;
 
       setLoadingOverview(true);
+      setTransitionLabel(`Opening ${raw.toUpperCase()} · Syncing live market data...`);
       setLandingError('');
       setWorkspaceError('');
 
@@ -225,9 +229,20 @@ export default function App() {
     };
   }, [activeTicker, autoSyncEnabled]);
 
+  const handleTabChange = useCallback((nextTab) => {
+    setTabSwitching(true);
+    setTransitionLabel(`Switching to ${nextTab === 'overview' ? 'Financials' : nextTab === 'copilot' ? 'SEC Filings' : nextTab === 'compare' ? 'Peer Compare' : nextTab === 'dcf' ? 'DCF Valuation' : nextTab}...`);
+    setActiveTab(nextTab);
+    setTimeout(() => {
+      setTabSwitching(false);
+    }, 240);
+  }, []);
+
   const handleGoHome = useCallback(() => {
     initialUrl.current.ticker = null;
     didConsumeInitialUrl.current = true;
+    setTabSwitching(true);
+    setTransitionLabel('Returning to Footnote Home...');
     setActiveTicker(null);
     setOverview(null);
     setActiveTab('overview');
@@ -237,6 +252,9 @@ export default function App() {
       window.history.replaceState({}, '', '/');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      setTabSwitching(false);
+    }, 220);
   }, []);
 
   const handleGuideJump = useCallback(
@@ -261,7 +279,7 @@ export default function App() {
         activeTicker={activeTicker}
         overview={overview}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         onSelectTicker={handleSelectTicker}
         onGoHome={handleGoHome}
         loadingOverview={loadingOverview}
@@ -375,6 +393,11 @@ export default function App() {
       />
 
       <FloatingNewsRipple onSelectTicker={handleSelectTicker} />
+
+      <PageTransitionCurtain
+        active={loadingOverview || tabSwitching}
+        label={transitionLabel || 'Syncing live market workspace...'}
+      />
     </div>
   );
 }
