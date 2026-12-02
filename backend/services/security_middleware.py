@@ -389,6 +389,8 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
         if path.startswith("/api/admin") or path.startswith("/api/watchlist"):
             response.headers["Cache-Control"] = "no-store, max-age=0"
+        elif path.startswith("/api/market/search"):
+            response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
         elif path.startswith("/api/market/quotes") or path.endswith("/quote"):
             response.headers["Cache-Control"] = "public, max-age=15, stale-while-revalidate=30"
         elif path.endswith("/overview") or path.endswith("/signals") or path.endswith("/news-signal"):

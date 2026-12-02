@@ -66,6 +66,9 @@ async function requestJson(path, options = {}, retries = 1) {
       headers,
     });
   } catch (netErr) {
+    if (netErr?.name === 'AbortError') {
+      throw netErr;
+    }
     if (retries > 0) {
       await new Promise((r) => setTimeout(r, 1600));
       return requestJson(path, options, retries - 1);
@@ -125,13 +128,29 @@ async function cachedGet(cacheKey, path, ttlMs = 60_000) {
 
 /* Open Market Data & Research Endpoints */
 
-export function searchGlobalStocks(query, limit = 8) {
+export function searchGlobalStocks(query, limit = 8, signal) {
   const q = (query || '').trim();
   if (!q) return Promise.resolve({ query: '', count: 0, results: [] });
+
+  const cacheKey = `search:${q.toLowerCase()}:${limit}`;
+  const hit = getCachedClient(cacheKey);
+  if (hit) return Promise.resolve(hit);
+
+  if (signal) {
+    return requestJson(
+      `/api/market/search?q=${encodeURIComponent(q)}&limit=${limit}`,
+      { signal },
+      0
+    ).then((data) => {
+      setCachedClient(cacheKey, data, 300_000);
+      return data;
+    });
+  }
+
   return cachedGet(
-    `search:${q.toLowerCase()}:${limit}`,
+    cacheKey,
     `/api/market/search?q=${encodeURIComponent(q)}&limit=${limit}`,
-    120_000
+    300_000
   );
 }
 

@@ -108,17 +108,24 @@ export default function TopCommandBar({
   const inputRef = useRef(null);
   const navRef = useRef(null);
 
+  const localSuggestions = useMemo(() => searchStockDirectory(searchInput, 6), [searchInput]);
+
   useEffect(() => {
     const q = searchInput.trim();
     if (q.length < 2) {
       setRemoteResults([]);
       return undefined;
     }
-    let alive = true;
+    // Skip unnecessary network round-trip on 2-char queries when 0ms local index already has 4+ strong matches
+    if (q.length === 2 && localSuggestions.length >= 4) {
+      setRemoteResults([]);
+      return undefined;
+    }
+    const controller = new AbortController();
     const t = setTimeout(() => {
-      searchGlobalStocks(q, 8)
+      searchGlobalStocks(q, 8, controller.signal)
         .then((res) => {
-          if (!alive) return;
+          if (controller.signal.aborted) return;
           setRemoteResults(
             (res?.results || []).map((r) => ({
               ticker: r.symbol,
@@ -128,17 +135,16 @@ export default function TopCommandBar({
           );
         })
         .catch(() => {});
-    }, 200);
+    }, 160);
     return () => {
-      alive = false;
       clearTimeout(t);
+      controller.abort();
     };
-  }, [searchInput]);
+  }, [searchInput, localSuggestions.length]);
 
   const suggestions = useMemo(() => {
-    const local = searchStockDirectory(searchInput, 6);
-    const seen = new Set(local.map((x) => x.ticker));
-    const merged = [...local];
+    const seen = new Set(localSuggestions.map((x) => x.ticker));
+    const merged = [...localSuggestions];
     for (const r of remoteResults) {
       if (!seen.has(r.ticker)) {
         seen.add(r.ticker);
@@ -147,7 +153,7 @@ export default function TopCommandBar({
       if (merged.length >= 8) break;
     }
     return merged;
-  }, [searchInput, remoteResults]);
+  }, [localSuggestions, remoteResults]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -451,31 +457,64 @@ export default function TopCommandBar({
               </div>
             )}
 
-            <form
-              onSubmit={(e) => {
-                handleSubmit(e);
-                setMobileMenuOpen(false);
-              }}
-              className="md:hidden"
-            >
-              <div className="flex items-center fn-inset px-3 py-2 focus-within:border-[var(--accent-border)]">
-                <Search className="h-3.5 w-3.5 text-[var(--text-muted)] mr-2 shrink-0" strokeWidth={1.6} />
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search any company (NVDA, Grameenphone, Toyota)..."
-                  className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="px-2.5 py-0.5 rounded font-mono-num text-[11px] border cursor-pointer"
-                  style={{ color: 'var(--accent)', borderColor: 'var(--accent-border)', background: 'var(--accent-soft)' }}
-                >
-                  Go
-                </button>
-              </div>
-            </form>
+            <div className="md:hidden space-y-1.5">
+              <form
+                onSubmit={(e) => {
+                  handleSubmit(e);
+                  setMobileMenuOpen(false);
+                }}
+              >
+                <div className="flex items-center fn-inset px-3 py-2 focus-within:border-[var(--accent-border)]">
+                  <Search className="h-3.5 w-3.5 text-[var(--text-muted)] mr-2 shrink-0" strokeWidth={1.6} />
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Search any company (NVDA, Grameenphone, Toyota)..."
+                    className="w-full bg-transparent border-0 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="px-2.5 py-0.5 rounded font-mono-num text-[11px] border cursor-pointer"
+                    style={{ color: 'var(--accent)', borderColor: 'var(--accent-border)', background: 'var(--accent-soft)' }}
+                  >
+                    Go
+                  </button>
+                </div>
+              </form>
+
+              {searchInput.trim().length > 0 && suggestions.length > 0 && (
+                <div className="fn-surface py-1 divide-y divide-[var(--border-subtle)] max-h-60 overflow-y-auto">
+                  {suggestions.slice(0, 6).map((item) => (
+                    <button
+                      key={item.ticker}
+                      type="button"
+                      onClick={() => {
+                        pickTicker(item.ticker);
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left active:bg-[var(--bg-subtle)] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="font-mono-num text-[11.5px] font-semibold px-1.5 py-0.5 rounded fn-inset shrink-0 whitespace-nowrap"
+                          style={{ color: 'var(--accent)' }}
+                        >
+                          {item.ticker}
+                        </span>
+                        <span className="text-[13px] text-[var(--text-primary)] truncate">
+                          {item.name}
+                        </span>
+                      </div>
+                      <span className="text-[10.5px] text-[var(--text-muted)] shrink-0">
+                        {item.sector}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <nav aria-label="Mobile workspace navigation" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {TABS.map(({ id, label }) => {

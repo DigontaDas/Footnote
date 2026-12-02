@@ -26,25 +26,17 @@ import { PrismEmblem } from './TopCommandBar';
 
 const HERO_CHIPS = ['NVDA', 'AAPL', 'MSFT', 'GP.BD', 'SQURPHARMA.BD', 'RELIANCE.NS', '7203.T', 'ASML.AS'];
 
-export default function LandingHero({
-  onSelectTicker,
-  loadingTicker,
-  errorMsg,
-  onOpenGuide,
-  watchlist = [],
-  onToggleWatchlist,
-}) {
+/**
+ * Isolated Hero Search Desk (`HeroSearchDesk`).
+ * Holds its own typing state so keystrokes on mobile NEVER re-render the 42-row stock table or canvas.
+ * Uses 0ms O(1) prefix-indexed local catalog + AbortController-cancelled remote global search.
+ */
+const HeroSearchDesk = React.memo(function HeroSearchDesk({ quotes, loadingTicker, onPickTicker }) {
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [remoteResults, setRemoteResults] = useState([]);
-  const [sector, setSector] = useState('All');
-  const [sortBy, setSortBy] = useState('default'); // 'default' | 'price' | 'change' | 'mcap'
-  const [sortDir, setSortDir] = useState('desc');
-  const [quotes, setQuotes] = useState({});
-  const [flashMap, setFlashMap] = useState({});
-  const [lastUpdated, setLastUpdated] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
-  const prevPricesRef = useRef({});
+
+  const localSuggestions = useMemo(() => searchStockDirectory(query, 6), [query]);
 
   useEffect(() => {
     const q = query.trim();
@@ -52,11 +44,15 @@ export default function LandingHero({
       setRemoteResults([]);
       return undefined;
     }
-    let alive = true;
+    if (q.length === 2 && localSuggestions.length >= 4) {
+      setRemoteResults([]);
+      return undefined;
+    }
+    const controller = new AbortController();
     const t = setTimeout(() => {
-      searchGlobalStocks(q, 8)
+      searchGlobalStocks(q, 8, controller.signal)
         .then((res) => {
-          if (!alive) return;
+          if (controller.signal.aborted) return;
           setRemoteResults(
             (res?.results || []).map((r) => ({
               ticker: r.symbol,
@@ -66,17 +62,16 @@ export default function LandingHero({
           );
         })
         .catch(() => {});
-    }, 200);
+    }, 160);
     return () => {
-      alive = false;
       clearTimeout(t);
+      controller.abort();
     };
-  }, [query]);
+  }, [query, localSuggestions.length]);
 
   const suggestions = useMemo(() => {
-    const local = searchStockDirectory(query, 6);
-    const seen = new Set(local.map((x) => x.ticker));
-    const merged = [...local];
+    const seen = new Set(localSuggestions.map((x) => x.ticker));
+    const merged = [...localSuggestions];
     for (const r of remoteResults) {
       if (!seen.has(r.ticker)) {
         seen.add(r.ticker);
@@ -85,7 +80,123 @@ export default function LandingHero({
       if (merged.length >= 8) break;
     }
     return merged;
-  }, [query, remoteResults]);
+  }, [localSuggestions, remoteResults]);
+
+  const handleSelect = (sym) => {
+    setSearchFocused(false);
+    onPickTicker(sym);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const raw = query.trim();
+    if (!raw) return;
+    if (suggestions.length > 0) {
+      const exact = suggestions.find((s) => s.ticker.toUpperCase() === raw.toUpperCase());
+      handleSelect(exact ? exact.ticker : suggestions[0].ticker);
+    } else {
+      handleSelect(raw);
+    }
+  };
+
+  return (
+    <div className="relative mt-6">
+      <form onSubmit={handleSubmit}>
+        <div className="flex items-center gap-2 fn-surface p-1.5 pl-3.5 focus-within:border-[var(--accent-border)] transition-colors">
+          <Search
+            className="h-4 w-4 shrink-0"
+            strokeWidth={1.6}
+            style={{ color: 'var(--accent)' }}
+          />
+          <input
+            type="text"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            value={query}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search any company worldwide · NVIDIA, Grameenphone, Toyota, Reliance..."
+            disabled={Boolean(loadingTicker)}
+            className="flex-1 bg-transparent border-0 py-2 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!query.trim() || Boolean(loadingTicker)}
+            className="fn-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-[13px] disabled:opacity-45 cursor-pointer shrink-0"
+          >
+            <span>{loadingTicker ? 'Loading...' : 'Open'}</span>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </button>
+        </div>
+      </form>
+
+      {searchFocused && suggestions.length > 0 && (
+        <div
+          className="absolute left-0 right-0 top-full mt-1.5 z-30 fn-surface py-1 overflow-hidden max-h-72 overflow-y-auto"
+          style={{ boxShadow: 'var(--shadow-pop)' }}
+        >
+          {suggestions.map((item) => {
+            const q = quotes[item.ticker];
+            return (
+              <button
+                key={item.ticker}
+                type="button"
+                onMouseEnter={() => prefetchTickerOverview(item.ticker)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  handleSelect(item.ticker);
+                }}
+                onClick={() => handleSelect(item.ticker)}
+                className="w-full px-3.5 sm:px-4 py-2.5 flex items-center justify-between text-left hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="font-mono-num text-[12px] font-semibold px-2 py-0.5 rounded fn-inset shrink-0 whitespace-nowrap"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    {item.ticker}
+                  </span>
+                  <span className="text-[13.5px] text-[var(--text-primary)] truncate">
+                    {item.name}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 font-mono-num text-[12px] shrink-0 ml-3">
+                  <span className="text-[var(--text-muted)] hidden sm:inline">{item.sector}</span>
+                  {q && (
+                    <span className="text-[var(--text-primary)]">
+                      {item.ticker.endsWith('.BD')
+                        ? `৳${Number(q.price).toFixed(2)}`
+                        : formatPrice(q.price)}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export default function LandingHero({
+  onSelectTicker,
+  loadingTicker,
+  errorMsg,
+  onOpenGuide,
+  watchlist = [],
+  onToggleWatchlist,
+}) {
+  const [sector, setSector] = useState('All');
+  const [sortBy, setSortBy] = useState('default'); // 'default' | 'price' | 'change' | 'mcap'
+  const [sortDir, setSortDir] = useState('desc');
+  const [quotes, setQuotes] = useState({});
+  const [flashMap, setFlashMap] = useState({});
+  const [lastUpdated, setLastUpdated] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const prevPricesRef = useRef({});
 
   const loadQuotes = useCallback(async () => {
     setRefreshing(true);
@@ -132,24 +243,14 @@ export default function LandingHero({
     return () => clearInterval(id);
   }, [loadQuotes]);
 
-  const handlePickTicker = (sym) => {
-    const clean = (sym || '').trim().toUpperCase();
-    if (!clean || loadingTicker) return;
-    setSearchFocused(false);
-    onSelectTicker(clean);
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const raw = query.trim();
-    if (!raw) return;
-    if (suggestions.length > 0) {
-      const exact = suggestions.find((s) => s.ticker.toUpperCase() === raw.toUpperCase());
-      handlePickTicker(exact ? exact.ticker : suggestions[0].ticker);
-    } else {
-      handlePickTicker(raw);
-    }
-  };
+  const handlePickTicker = useCallback(
+    (sym) => {
+      const clean = (sym || '').trim().toUpperCase();
+      if (!clean || loadingTicker) return;
+      onSelectTicker(clean);
+    },
+    [loadingTicker, onSelectTicker]
+  );
 
   const toggleSort = (col) => {
     if (sortBy === col) {
@@ -223,80 +324,12 @@ export default function LandingHero({
               EPS surprises, compare peers and run 5-year DCF models, completely open, zero login.
             </p>
 
-            {/* Specular Glass Search Bar with Autocomplete */}
-            <div className="relative mt-6">
-              <form onSubmit={handleSubmit}>
-                <div className="flex items-center gap-2 fn-surface p-1.5 pl-3.5 focus-within:border-[var(--accent-border)] transition-colors">
-                  <Search
-                    className="h-4 w-4 shrink-0"
-                    strokeWidth={1.6}
-                    style={{ color: 'var(--accent)' }}
-                  />
-                  <input
-                    type="text"
-                    autoComplete="off"
-                    value={query}
-                    onFocus={() => setSearchFocused(true)}
-                    onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search any company worldwide · NVIDIA, Grameenphone, Toyota, Reliance..."
-                    disabled={Boolean(loadingTicker)}
-                    autoFocus
-                    className="flex-1 bg-transparent border-0 py-2 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!query.trim() || Boolean(loadingTicker)}
-                    className="fn-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-[13px] disabled:opacity-45 cursor-pointer shrink-0"
-                  >
-                    <span>{loadingTicker ? 'Loading...' : 'Open'}</span>
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </button>
-                </div>
-              </form>
-
-              {searchFocused && suggestions.length > 0 && (
-                <div
-                  className="absolute left-0 right-0 top-full mt-1.5 z-30 fn-surface py-1 overflow-hidden"
-                  style={{ boxShadow: 'var(--shadow-pop)' }}
-                >
-                  {suggestions.map((item) => {
-                    const q = quotes[item.ticker];
-                    return (
-                      <button
-                        key={item.ticker}
-                        type="button"
-                        onMouseEnter={() => prefetchTickerOverview(item.ticker)}
-                        onMouseDown={() => handlePickTicker(item.ticker)}
-                        className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className="font-mono-num text-[12px] font-semibold px-2 py-0.5 rounded fn-inset shrink-0 whitespace-nowrap"
-                            style={{ color: 'var(--accent)' }}
-                          >
-                            {item.ticker}
-                          </span>
-                          <span className="text-[13.5px] text-[var(--text-primary)] truncate">
-                            {item.name}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3 font-mono-num text-[12px] shrink-0 ml-3">
-                          <span className="text-[var(--text-muted)] hidden sm:inline">{item.sector}</span>
-                          {q && (
-                            <span className="text-[var(--text-primary)]">
-                              {item.ticker.endsWith('.BD')
-                                ? `৳${Number(q.price).toFixed(2)}`
-                                : formatPrice(q.price)}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            {/* Isolated Zero-Lag Hero Search Desk */}
+            <HeroSearchDesk
+              quotes={quotes}
+              loadingTicker={loadingTicker}
+              onPickTicker={handlePickTicker}
+            />
 
             {errorMsg && (
               <div

@@ -37,7 +37,7 @@ from services.cache_store import clear_cache_entries, init_cache_db
 from services.comparison import compare_peers, compare_peers_metrics_fast
 from services.concurrency import SINGLEFLIGHT
 from services.dcf_engine import DCFInput, DCFOutput, calculate_dcf
-from services.global_markets import search_global_companies
+from services.global_markets import search_global_companies, warmup_global_search_index
 from services.llm_client import get_llm_config
 from services.market_data import (
     TickerNotFoundError,
@@ -69,6 +69,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_cache_db()
+    warmup_global_search_index()
     warmup_finbert_background()
     yield
 
